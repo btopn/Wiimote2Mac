@@ -73,14 +73,14 @@ struct GuitarView: View {
                 small(guitar.plus, "plus").position(x: 257.5, y: 58.8)
                 small(guitar.minus, "minus").position(x: 268.5, y: 65.2)
 
-                // Whammy bar: back on the cutaway side of the body. Its mount is at the tail end and the
-                // bar reaches up along the edge from there, dipping as it is pressed.
+                // Whammy bar: on the cutaway side of the body, mounted at its tail end. The bar reaches
+                // up along the edge and swings in over the body as it is pressed.
                 Capsule()
                     .fill(whammyFraction > 0.1 ? Color.accentColor : Color(white: 0.72))
                     .frame(width: 38, height: 3.5)
-                    .rotationEffect(.degrees(-10 - 24 * Double(whammyFraction)), anchor: .trailing)
-                    .position(x: 254, y: 81.5)
-                RoundedRectangle(cornerRadius: 2).fill(hardware).frame(width: 9, height: 7).position(x: 273, y: 81.5)
+                    .rotationEffect(.degrees(-10 + 24 * Double(whammyFraction)), anchor: .trailing)
+                    .position(x: 243, y: 81.5)
+                RoundedRectangle(cornerRadius: 2).fill(hardware).frame(width: 9, height: 7).position(x: 262, y: 81.5)
             }
             .frame(width: 288, height: 116)
             // Drawn lying flat with the headstock on the left, then mirrored (so it is a right-handed
