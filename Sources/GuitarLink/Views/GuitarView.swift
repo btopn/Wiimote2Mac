@@ -63,8 +63,9 @@ struct GuitarView: View {
                 // Strum bar: runs along the body, on the neck side; one edge is "up", the other "down"
                 Capsule().fill(Color(white: 0.02)).overlay(Capsule().stroke(hardware, lineWidth: 1))
                     .frame(width: 42, height: 18).position(x: 219, y: 56)
-                strumHalf(pressed: guitar.strumUp).position(x: 219, y: 52.8)
-                strumHalf(pressed: guitar.strumDown).position(x: 219, y: 59.2)
+                // Placed so that, once the guitar is turned, strumming down lights the lower edge.
+                strumHalf(pressed: guitar.strumDown).position(x: 219, y: 52.8)
+                strumHalf(pressed: guitar.strumUp).position(x: 219, y: 59.2)
 
                 // Plus and minus in their figure-eight housing
                 Capsule().fill(Color(white: 0.02)).overlay(Capsule().stroke(hardware, lineWidth: 1))
@@ -81,10 +82,11 @@ struct GuitarView: View {
                 RoundedRectangle(cornerRadius: 2).fill(hardware).frame(width: 9, height: 7).position(x: 235, y: 88)
             }
             .frame(width: 288, height: 116)
-            // Drawn lying flat with the headstock on the left, then mirrored and tipped up 45 degrees:
-            // body lower left, headstock upper right, the way the guitar hangs when played.
+            // Drawn lying flat with the headstock on the left, then mirrored (so it is a right-handed
+            // guitar) and turned so the neck rises 45 degrees to the left: headstock upper left, body
+            // lower right, the way the player sees it.
             .scaleEffect(x: -0.9, y: 0.9)
-            .rotationEffect(.degrees(-45))
+            .rotationEffect(.degrees(-135))
             .frame(width: 288, height: 236)
 
             HStack(spacing: 8) {
@@ -117,7 +119,7 @@ struct GuitarView: View {
             .overlay(Circle().stroke(hardware, lineWidth: 0.75))
             .overlay(Image(systemName: symbol).font(.system(size: 6, weight: .bold))
                 .foregroundStyle(pressed ? Color.white : Color(white: 0.75))
-                .rotationEffect(.degrees(45)).scaleEffect(x: -1))     // undo the guitar's mirror and tilt so the symbol reads upright
+                .rotationEffect(.degrees(135)).scaleEffect(x: -1))    // undo the guitar's mirror and turn so the symbol reads upright
             .frame(width: 11, height: 11)
     }
 }
