@@ -1,9 +1,9 @@
-// Diagnostic: what does an app receive when GuitarLink-style synthetic keys are HELD?
+// Diagnostic: what does an app receive when Wiimote2Mac-style synthetic keys are HELD?
 // Holds A for 1.6 s and strums Down three times during the hold, then the same with K, then A+S.
-// Logs every key event (including auto-repeats) to ~/Library/Logs/GuitarLink/echo.log. Exits by itself.
+// Logs every key event (including auto-repeats) to ~/Library/Logs/Wiimote2Mac/echo.log. Exits by itself.
 import AppKit
 
-let logURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/GuitarLink/echo.log")
+let logURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Wiimote2Mac/echo.log")
 try? FileManager.default.createDirectory(at: logURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 FileManager.default.createFile(atPath: logURL.path, contents: nil)
 let handle = FileHandle(forWritingAtPath: logURL.path)
@@ -13,7 +13,7 @@ let app = NSApplication.shared
 app.setActivationPolicy(.regular)
 let window = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 420, height: 140),
                       styleMask: [.titled], backing: .buffered, defer: false)
-window.title = "GuitarLink key test (closes by itself)"
+window.title = "Wiimote2Mac key test (closes by itself)"
 // A real text view, so the system's press-and-hold accent picker behaves as it would in an app with text input.
 let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 420, height: 140))
 window.contentView = text

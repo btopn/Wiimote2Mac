@@ -11,7 +11,7 @@ if [ -z "${CODESIGN_IDENTITY:-}" ]; then
     CODESIGN_IDENTITY="$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')"
     CODESIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
 fi
-if [ "$NAME" = "GuitarLink" ]; then BUNDLE_ID="dev.guitarlink.app"; else BUNDLE_ID="dev.guitarlink.$(echo "$NAME" | tr '[:upper:]' '[:lower:]')"; fi
+if [ "$NAME" = "Wiimote2Mac" ]; then BUNDLE_ID="dev.wiimote2mac.app"; else BUNDLE_ID="dev.wiimote2mac.$(echo "$NAME" | tr '[:upper:]' '[:lower:]')"; fi
 
 swift build -c "$CONFIG" --product "$NAME"
 APP="build/$NAME.app"
@@ -23,7 +23,7 @@ sed -e "s/__NAME__/$NAME/g" -e "s/__BUNDLE_ID__/$BUNDLE_ID/g" Resources/Info.pli
 # HARDENED=1 signs the way a release is signed (hardened runtime + entitlements) so that
 # configuration can be tested locally before notarizing.
 if [ "${HARDENED:-0}" = "1" ]; then
-    codesign --force --options runtime --entitlements Resources/GuitarLink.entitlements -s "$CODESIGN_IDENTITY" "$APP"
+    codesign --force --options runtime --entitlements Resources/Wiimote2Mac.entitlements -s "$CODESIGN_IDENTITY" "$APP"
 else
     codesign --force -s "$CODESIGN_IDENTITY" "$APP"
 fi

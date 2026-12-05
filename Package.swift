@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "GuitarLink",
+    name: "Wiimote2Mac",
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "WiimoteCore"),
         .target(name: "WiimoteSystem", dependencies: ["WiimoteCore"]),
-        .executableTarget(name: "GuitarLink", dependencies: ["WiimoteCore", "WiimoteSystem"]),
+        .executableTarget(name: "Wiimote2Mac", dependencies: ["WiimoteCore", "WiimoteSystem"]),
         .executableTarget(name: "Recorder", dependencies: ["WiimoteCore", "WiimoteSystem"]),
         .executableTarget(name: "EventEcho"),
         .executableTarget(name: "StallProbe"),

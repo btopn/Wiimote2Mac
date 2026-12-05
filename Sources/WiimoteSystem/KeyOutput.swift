@@ -32,7 +32,7 @@ public enum Accessibility {
 }
 
 /// Diagnostic wrapper: records every key event with a millisecond timestamp before passing it on.
-/// Enabled with the launch argument `-LogKeys YES`; writes to ~/Library/Logs/GuitarLink/keys.log.
+/// Enabled with the launch argument `-LogKeys YES`; writes to ~/Library/Logs/Wiimote2Mac/keys.log.
 public final class LoggingKeyOutput: KeyOutput {
     private let wrapped: KeyOutput
     private let handle: FileHandle?
@@ -40,7 +40,7 @@ public final class LoggingKeyOutput: KeyOutput {
 
     public init(wrapping wrapped: KeyOutput) {
         self.wrapped = wrapped
-        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/GuitarLink/keys.log")
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Wiimote2Mac/keys.log")
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: url.path, contents: nil)
         handle = FileHandle(forWritingAtPath: url.path)

@@ -2,7 +2,7 @@ import SwiftUI
 import WiimoteCore
 import WiimoteSystem
 
-/// Developer aid: `GuitarLink -RenderPreviews <folder>` writes PNGs of the drawings and exits,
+/// Developer aid: `Wiimote2Mac -RenderPreviews <folder>` writes PNGs of the drawings and exits,
 /// so their look can be checked without hardware.
 @MainActor
 enum PreviewRenderer {
@@ -75,7 +75,7 @@ enum PreviewRenderer {
         }
         write("banner", BannerView(), scale: 1)
         write("icon", AppIconView().scaleEffect(0.5).frame(width: 512, height: 512), scale: 1)
-        write("key-bindings", KeyBindingsView {}.padding(16).frame(width: 320).background(Color(white: 0.93)))
+        write("key-bindings", KeyBindingsView {}.padding(16).frame(width: PanelView.size.width, height: PanelView.size.height, alignment: .top).background(Color(white: 0.93)))
         exit(0)
     }
 }

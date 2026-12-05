@@ -1,4 +1,4 @@
-# How GuitarLink works
+# How Wiimote2Mac works
 
 Notes on getting a Wiimote working on a current Mac, written down because most of it was found the
 hard way. Everything here was observed on macOS 27.2 on Apple Silicon with an original Wiimote
@@ -18,7 +18,7 @@ Bluetooth daemon enforces authentication on them.
 `IOBluetoothDevicePair` will hand an app the PIN request, but its public `replyPINCode` routes the bytes
 through an `NSString`, which destroys a binary PIN. Internally macOS carries the PIN as an `Int64`
 holding up to six bytes, first byte lowest, produced by a private CoreBluetooth helper,
-`+[CBUtil preSSPStringToPairingCode:]`. GuitarLink replaces that helper's result with the exact bytes
+`+[CBUtil preSSPStringToPairingCode:]`. Wiimote2Mac replaces that helper's result with the exact bytes
 while it pairs (`PinHook` in `Pairing.swift`).
 
 Consequences:
@@ -33,7 +33,7 @@ Consequences:
 ## After pairing: it's a HID device
 
 Once paired, macOS attaches the Wiimote as an ordinary Bluetooth HID device (vendor `0x057e`, product
-`0x0306`). From then on GuitarLink uses `IOHIDManager`: output reports to set the LED, unlock and
+`0x0306`). From then on Wiimote2Mac uses `IOHIDManager`: output reports to set the LED, unlock and
 identify the extension, and choose a report mode; input reports for buttons, accelerometer and the
 guitar. It must not open L2CAP channels itself; the system's HID service owns them.
 
@@ -50,7 +50,7 @@ about 27, with 37 ms between them. Things that leave a scan running:
 - macOS 27 never delivers the `deviceInquiryStarted` callback, so "wait for it, then stop" never stops.
 - A scan that runs its full length and is never explicitly stopped is also re-run indefinitely.
 
-So GuitarLink scans only while the person is pairing, treats a scan as running once it reports any
+So Wiimote2Mac scans only while the person is pairing, treats a scan as running once it reports any
 device or after 1.5 seconds, always sends an explicit stop, and watches the report rate afterwards: if
 it sits under 50 a second, it starts a throwaway scan and stops it, which reliably ends the re-running.
 
@@ -67,7 +67,7 @@ was not.
 
 ## Keys, not a controller
 
-GuitarLink sends key presses (`CGEvent`), using Clone Hero's default keyboard controls so nothing has
+Wiimote2Mac sends key presses (`CGEvent`), using Clone Hero's default keyboard controls so nothing has
 to be bound. Appearing as a real game controller would be better, since whammy could be analog and the
 game would poll it directly, but creating a virtual HID device needs the
 `com.apple.developer.hid.virtual.device` entitlement, which Apple grants per developer; a self-signed

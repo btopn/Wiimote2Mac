@@ -1,5 +1,5 @@
 // Measures how evenly a connected Wiimote's input reports arrive. Listens only: it sends nothing to
-// the Wiimote, so it can run alongside GuitarLink. Usage: StallProbe [seconds]
+// the Wiimote, so it can run alongside Wiimote2Mac. Usage: StallProbe [seconds]
 //
 // A healthy link delivers about 90 reports a second. Two things show up here:
 //   - about 27 a second: a Bluetooth scan is running somewhere (see docs/HOW-IT-WORKS.md)
@@ -45,6 +45,6 @@ func report() {
 }
 
 DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
-    if !attached { print("No Wiimote connected. Pair it with GuitarLink first."); exit(1) }
+    if !attached { print("No Wiimote connected. Pair it with Wiimote2Mac first."); exit(1) }
 }
 RunLoop.main.run()

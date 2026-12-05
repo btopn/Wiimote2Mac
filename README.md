@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="GuitarLink: your Wii guitar, on your Mac" width="760">
+  <img src="docs/images/banner.png" alt="Wiimote2Mac: your Wii guitar, on your Mac" width="760">
 </p>
 
 <p align="center">
@@ -8,11 +8,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
-# GuitarLink
+# Wiimote2Mac
 
 **Dust off your Wii Guitar Hero guitar and play Clone Hero on your Mac.**
 
-GuitarLink is a tiny app that sits in your menu bar. It connects your Wiimote to your Mac, which macOS
+Wiimote2Mac is a tiny app that sits in your menu bar. It connects your Wiimote to your Mac, which macOS
 won't do on its own, and turns the guitar into something Clone Hero understands. No drivers, no
 Terminal, and nothing to set up inside Clone Hero.
 
@@ -43,22 +43,25 @@ and older macOS versions haven't been tried yet.
 
 ## Install
 
-> **The one-click installer is on its way.** The signed download is being prepared. Until it's posted
-> under [Releases](https://github.com/btopn/Wiimote2Mac/releases), you can build GuitarLink yourself
-> with the two commands under [For developers](#for-developers).
+1. **[Download Wiimote2Mac.dmg](https://github.com/btopn/Wiimote2Mac/releases/latest/download/Wiimote2Mac.dmg)**
+2. Open it and drag **Wiimote2Mac** into **Applications**.
+3. Open Wiimote2Mac from Applications.
 
-Once you have the download:
+**The first time, your Mac will refuse to open it.** That's expected. Wiimote2Mac is a free hobby
+project and isn't registered with Apple, so macOS asks you to confirm you trust it:
 
-1. Open **GuitarLink.dmg**.
-2. Drag **GuitarLink** into **Applications**.
-3. Open it. A small icon appears at the top of your screen, in the menu bar.
+1. Click **Done** on the warning.
+2. Open **System Settings → Privacy & Security** and scroll to the bottom.
+3. Next to "Wiimote2Mac was blocked", click **Open Anyway**, then confirm.
+
+You only do this once. After that a small icon appears at the top of your screen, in the menu bar.
 
 ## Get playing
 
 1. **Plug the Wiimote into the guitar.**
 2. **Press the red sync button.** It's on the back of the Wiimote, under the battery cover. The lights start blinking.
-3. **Click the GuitarLink icon, then click Pair.** The first time, your Mac asks to allow Bluetooth. Say yes.
-4. **Allow key presses.** GuitarLink shows an "Open settings" button the first time. Switch GuitarLink
+3. **Click the Wiimote2Mac icon, then click Pair.** The first time, your Mac asks to allow Bluetooth. Say yes.
+4. **Allow key presses.** Wiimote2Mac shows an "Open settings" button the first time. Switch Wiimote2Mac
    on under Accessibility. This is how it sends the guitar's buttons to the game.
 5. **Open Clone Hero and play.** That's it. There's nothing to bind.
 
@@ -76,7 +79,7 @@ Next time you play, press the sync button and click **Pair** again. It reconnect
 
 - **Turn VSync off** (Settings → Video). This makes Clone Hero read the guitar more often and is the
   single biggest improvement you can make.
-- **Leave the keyboard controls on their defaults.** GuitarLink sends exactly those keys. If you've
+- **Leave the keyboard controls on their defaults.** Wiimote2Mac sends exactly those keys. If you've
   changed them before, reset them under Settings → Controls.
 
 ## What works
@@ -99,16 +102,16 @@ type into whatever is behind it.
 **The Pair button can't find my Wiimote.**
 Press the red sync button again, right before you click Pair. The Wiimote only listens for about 20 seconds.
 
-**The guitar shows up in GuitarLink but nothing happens in Clone Hero.**
-Check that GuitarLink is switched on under System Settings → Privacy & Security → Accessibility, and
-that the GuitarLink window is closed while you play.
+**The guitar shows up in Wiimote2Mac but nothing happens in Clone Hero.**
+Check that Wiimote2Mac is switched on under System Settings → Privacy & Security → Accessibility, and
+that the Wiimote2Mac window is closed while you play.
 
 **Notes feel late or get missed.**
 Turn VSync off in Clone Hero, and run its calibration (Settings → Calibration). If it's still off,
 that's the Bluetooth limit described above.
 
 **Star power goes off by itself, or won't trigger when I raise the neck.**
-GuitarLink learns how you hold the guitar over the first few seconds. Hold it the way you play, then
+Wiimote2Mac learns how you hold the guitar over the first few seconds. Hold it the way you play, then
 raise the neck sharply. The Minus button always works too.
 
 **It stopped working after a macOS update.**
@@ -132,22 +135,22 @@ Working it out took an afternoon with a real Wiimote, a guitar, and the Mac's ow
    understands text, and scrambled it. Reading how macOS handles it internally showed the exact spot
    where the real data could be slipped in.
 4. **Then it just worked.** Once paired properly, the Mac treats the Wiimote like any other game
-   accessory, and GuitarLink reads the guitar from there.
+   accessory, and Wiimote2Mac reads the guitar from there.
 
 The rest was chasing down everything that made it feel wrong in a real song: a background Bluetooth
 search that was quietly slowing the guitar to a third of its speed, and the app's own drawing getting
 in the way of sending notes on time. Each of those was found by measuring, not guessing.
 
 One honest caveat: step 3 relies on a part of macOS that Apple doesn't document. A future macOS update
-could change it. If that happens, GuitarLink will tell you plainly instead of failing silently.
+could change it. If that happens, Wiimote2Mac will tell you plainly instead of failing silently.
 
 The full technical write-up is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
 ## Good to know
 
 - Pair with the red **sync** button. Holding 1+2 isn't supported.
-- A Wiimote on its own shows up in GuitarLink but doesn't do anything in games yet. Only the guitar does.
-- While you're pairing, GuitarLink connects to the first nearby device that says it's a Wiimote. Pair
+- A Wiimote on its own shows up in Wiimote2Mac but doesn't do anything in games yet. Only the guitar does.
+- While you're pairing, Wiimote2Mac connects to the first nearby device that says it's a Wiimote. Pair
   at home, not somewhere full of strangers' gadgets.
 
 ## For developers
@@ -156,31 +159,31 @@ You need Xcode's command-line tools on an Apple Silicon Mac.
 
 ```bash
 swift test                          # 110 tests, including replays of real hardware recordings
-scripts/build-app.sh GuitarLink     # makes build/GuitarLink.app, signed for use on your own Mac
+scripts/build-app.sh Wiimote2Mac     # makes build/Wiimote2Mac.app, signed for use on your own Mac
 ```
 
 `scripts/build-app.sh` signs with your Apple Development identity if you have one. That matters: with
 ad hoc signing, macOS forgets the Accessibility and Bluetooth permissions every time you rebuild.
 
-`scripts/release.sh` produces the Developer ID–signed, notarized DMG; its header lists what it needs.
+`scripts/release.sh` builds the DMG. Its header explains how to produce a notarized one if you have a Developer ID.
 
 | Command | What it does |
 |---|---|
 | `scripts/measure-stalls.sh` | Measures how evenly the Wiimote's input arrives |
 | `swift run Recorder guitar out.txt` | Records real input as a test fixture, with spoken prompts |
 | `swift run EventEcho` | Shows what an app receives when synthetic keys are held and strummed |
-| `defaults write dev.guitarlink.app Trace -bool YES` | Makes the app keep a rolling trace in `~/Library/Logs/GuitarLink/` |
-| `GuitarLink -RenderPreviews <folder>` | Renders the panel, icons and banner to PNGs |
+| `defaults write dev.wiimote2mac.app Trace -bool YES` | Makes the app keep a rolling trace in `~/Library/Logs/Wiimote2Mac/` |
+| `Wiimote2Mac -RenderPreviews <folder>` | Renders the panel, icons and banner to PNGs |
 
 ## Support
 
-If GuitarLink got your old guitar off the shelf, you can say thanks here:
+If Wiimote2Mac got your old guitar off the shelf, you can say thanks here:
 
 <a href="https://www.buymeacoffee.com/btopn"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="48"></a>
 
 ## Not affiliated
 
-GuitarLink is an independent project. It is not affiliated with or endorsed by Nintendo, Activision,
+Wiimote2Mac is an independent project. It is not affiliated with or endorsed by Nintendo, Activision,
 Gibson, or the Clone Hero team. Wii, Wiimote, Guitar Hero and Les Paul are trademarks of their owners.
 
 ## License

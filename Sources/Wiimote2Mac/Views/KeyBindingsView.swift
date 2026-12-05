@@ -16,27 +16,27 @@ struct KeyBindingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Key bindings").font(.headline)
                 Spacer()
                 Button("Done", action: onDone).buttonStyle(PillButtonStyle(prominent: false))
             }
-            Text("These are Clone Hero's default keyboard controls, so there's nothing to set up. If you've changed them in Clone Hero, reset its keyboard controls in Settings → Controls.")
-                .font(.callout)
+            Text("Clone Hero's default keyboard controls. Nothing to set up unless you've changed them.")
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 ForEach(rows, id: \.0) { name, code in
                     HStack {
                         Text(name)
                         Spacer()
                         Text(Self.names[code] ?? "Key \(code)")
-                            .font(.system(.body, design: .monospaced))
+                            .font(.system(.caption, design: .monospaced))
                             .padding(.horizontal, 6)
                             .background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
                     }
-                    .font(.callout)
+                    .font(.caption)
                 }
             }
         }

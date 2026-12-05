@@ -5,7 +5,7 @@ import WiimoteCore
 /// A rolling record of the last few minutes of input, for chasing problems that come and go:
 /// every controller state change, every key sent (and which app was in front), any pause in the
 /// Wiimote's reports, and any moment the app's own main thread ran late. Kept in memory and written
-/// to ~/Library/Logs/GuitarLink/trace.log every few seconds. Off unless the `Trace` default is set.
+/// to ~/Library/Logs/Wiimote2Mac/trace.log every few seconds. Off unless the `Trace` default is set.
 public final class TraceRecorder {
     /// Notes arrive from the input queue and the main thread, so every access goes through the lock.
     private let lock = NSLock()
@@ -25,7 +25,7 @@ public final class TraceRecorder {
     }()
 
     public init(capacity: Int = 30_000,
-                url: URL? = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/GuitarLink/trace.log"),
+                url: URL? = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Wiimote2Mac/trace.log"),
                 now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         self.capacity = capacity
         self.url = url

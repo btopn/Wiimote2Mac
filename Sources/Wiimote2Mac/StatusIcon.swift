@@ -20,9 +20,9 @@ enum StatusIcon {
 
     static func accessibilityLabel(for kind: Kind) -> String {
         switch kind {
-        case .guitarConnected: return "GuitarLink: guitar connected"
-        case .wiimoteConnected: return "GuitarLink: Wiimote connected, no guitar"
-        case .disconnected: return "GuitarLink: no Wiimote connected"
+        case .guitarConnected: return "Wiimote2Mac: guitar connected"
+        case .wiimoteConnected: return "Wiimote2Mac: Wiimote connected, no guitar"
+        case .disconnected: return "Wiimote2Mac: no Wiimote connected"
         }
     }
 

@@ -1,10 +1,10 @@
 #!/bin/bash
-# Regenerates Resources/AppIcon.icns from the SwiftUI drawing in Sources/GuitarLink/AppIconView.swift.
+# Regenerates Resources/AppIcon.icns from the SwiftUI drawing in Sources/Wiimote2Mac/AppIconView.swift.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 WORK="$(mktemp -d)"
-swift build -c release --product GuitarLink
-"$(swift build -c release --show-bin-path)/GuitarLink" -RenderIcon "$WORK/icon_1024.png"
+swift build -c release --product Wiimote2Mac
+"$(swift build -c release --show-bin-path)/Wiimote2Mac" -RenderIcon "$WORK/icon_1024.png"
 SET="$WORK/AppIcon.iconset"
 mkdir "$SET"
 for size in 16 32 128 256 512; do

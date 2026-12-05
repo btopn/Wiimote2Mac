@@ -28,7 +28,7 @@ struct GuitarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        ZStack(alignment: .bottomLeading) {
             ZStack {
                 // Neck with fret lines, then the headstock
                 Rectangle().fill(matte)
@@ -89,19 +89,21 @@ struct GuitarView: View {
             .rotationEffect(.degrees(-135))
             .frame(width: 288, height: 236)
 
-            HStack(spacing: 8) {
-                Spacer()
-                Image(systemName: "star.fill")
-                    .font(.caption)
-                    .foregroundStyle(tilt ? Color.yellow : Color.secondary.opacity(0.5))
-                Text("Star power").font(.caption).foregroundStyle(.secondary)
+            // Star power sits in the corner the tilted guitar leaves empty.
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 5) {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(tilt ? Color.yellow : Color.secondary.opacity(0.5))
+                    Text("Star power").font(.caption).foregroundStyle(.secondary)
+                }
                 Capsule()
                     .fill(tilt ? Color.accentColor : .clear)
                     .overlay(Capsule().stroke(Color.secondary.opacity(0.6)))
-                    .frame(width: 60, height: 8)
+                    .frame(width: 78, height: 7)
                 Text("raise the neck").font(.caption2).foregroundStyle(.tertiary)
-                Spacer()
             }
+            .padding(.bottom, 2)
         }
         .accessibilityElement()
         .accessibilityLabel("Guitar controls")

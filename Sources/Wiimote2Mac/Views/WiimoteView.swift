@@ -73,8 +73,8 @@ struct WiimoteView: View {
             .position(x: 232, y: 100)
         }
         .frame(width: 288, height: 250)
-        .scaleEffect(0.88)
-        .frame(width: 288, height: 220)
+        .scaleEffect(0.8)
+        .frame(width: 288, height: 200)
         .accessibilityElement()
         .accessibilityLabel("Wiimote buttons")
     }

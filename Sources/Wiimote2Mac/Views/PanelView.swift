@@ -10,7 +10,7 @@ struct PanelView: View {
 
     /// One size for every state. A menu-bar window that changes height between states is left with
     /// blank bands above and below its content, so each state is laid out to fill the same space.
-    static let size = CGSize(width: 320, height: 400)
+    static let size = CGSize(width: 320, height: 338)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -18,15 +18,14 @@ struct PanelView: View {
                 KeyBindingsView { showingBindings = false }
                 Spacer(minLength: 0)
             } else {
-                content
-                Spacer(minLength: 0)
-                if !model.accessibilityGranted {
-                    accessibilityRow
-                } else if model.connection == .guitar {
-                    Text("Keys are paused while this panel is open.")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                VStack(alignment: .leading, spacing: 10) {
+                    content
+                    Spacer(minLength: 0)
+                }
+                // Shown only until the permission is granted, so it sits over the drawing instead of
+                // making every state taller to leave room for it.
+                .overlay(alignment: .bottom) {
+                    if !model.accessibilityGranted { accessibilityRow }
                 }
                 Divider()
                 footer
@@ -43,27 +42,32 @@ struct PanelView: View {
         case .noWiimote:
             NotConnectedView(model: model)
         case .wiimote:
-            header("Wiimote")
+            header
             WiimoteView(buttons: model.buttons)
             caption("No guitar detected. Plug the Wiimote into the guitar.")
         case .guitar:
-            header("Guitar")
+            header
             GuitarView(guitar: model.guitar, tilt: model.tilt)
         case .unsupportedAccessory:
-            header("Wiimote")
+            header
             WiimoteView(buttons: model.buttons)
             caption("This accessory isn't supported yet.")
         }
     }
 
-    private func header(_ title: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.headline)
+    private var header: some View {
+        HStack(alignment: .center, spacing: 6) {
+            Circle().fill(Color.green).frame(width: 8, height: 8)
+            Text("Wiimote Connected").font(.headline)
             Spacer()
-            Text(model.batteryPercent.map { "Connected · \($0)%" } ?? "Connected")
-                .font(.caption)
-                .foregroundStyle(.green)
+            if let percent = model.batteryPercent {
+                Image(systemName: percent > 60 ? "battery.100percent" : percent > 25 ? "battery.50percent" : "battery.25percent")
+                    .font(.caption)
+                Text("\(percent)%").font(.caption)
+            }
         }
+        .foregroundStyle(.primary)
+        .accessibilityElement(children: .combine)
     }
 
     private func caption(_ text: String) -> some View {
@@ -77,7 +81,7 @@ struct PanelView: View {
     private var accessibilityRow: some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
-            Text("Allow GuitarLink to send key presses")
+            Text("Allow Wiimote2Mac to send key presses")
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
@@ -90,13 +94,18 @@ struct PanelView: View {
             .buttonStyle(PillButtonStyle(prominent: false))
         }
         .padding(8)
-        .background(.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.orange.opacity(0.6)))
     }
 
     private var footer: some View {
         HStack {
             Button("Key bindings") { showingBindings = true }
             Spacer()
+            if model.connection == .guitar {
+                Text("Keys paused while open").font(.caption2).foregroundStyle(.tertiary)
+                Spacer()
+            }
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }
         .buttonStyle(.plain)
@@ -109,13 +118,20 @@ private struct NotConnectedView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Connect your Wiimote").font(.headline)
-            step(1, "Press the red sync button on your Wiimote. It's under the battery cover, and the lights start blinking.")
+            step(1, "Press the red sync button under the Wiimote's battery cover. Its lights start blinking.")
             step(2, "Then click Pair below.")
 
-            SyncHintView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if case .failed = model.pairing {
+                Spacer(minLength: 0)        // the message takes the drawing's place
+            } else {
+                SyncHintView()
+                    .scaleEffect(0.72)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 92)
+                Spacer(minLength: 0)
+            }
 
             switch model.pairing {
             case .scanning:

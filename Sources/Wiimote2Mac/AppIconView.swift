@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The app icon, drawn at 1024 × 1024: the black Les Paul on a green tile, lying on a diagonal
-/// with its five fret buttons lit. `GuitarLink -RenderIcon <file.png>` writes it out;
+/// with its five fret buttons lit. `Wiimote2Mac -RenderIcon <file.png>` writes it out;
 /// scripts/make-icon.sh turns that into Resources/AppIcon.icns.
 struct AppIconView: View {
     private static let fretColors: [Color] = [
@@ -60,7 +60,7 @@ struct BannerView: View {
         HStack(spacing: 56) {
             AppIconView().scaleEffect(0.5).frame(width: 512, height: 512)
             VStack(alignment: .leading, spacing: 18) {
-                Text("GuitarLink").font(.system(size: 96, weight: .bold, design: .rounded))
+                Text("Wiimote2Mac").font(.system(size: 96, weight: .bold, design: .rounded))
                 Text("Your Wii guitar, on your Mac.")
                     .font(.system(size: 40, weight: .medium, design: .rounded))
                     .opacity(0.9)
