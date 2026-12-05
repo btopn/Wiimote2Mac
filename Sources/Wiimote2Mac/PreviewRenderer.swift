@@ -71,7 +71,7 @@ enum PreviewRenderer {
                 StatusIcon.glyph(.guitarConnected)
                 StatusIcon.glyph(.wiimoteConnected)
                 StatusIcon.glyph(.disconnected)
-            }.scaleEffect(3).frame(width: 240, height: 70).background(background).environment(\.colorScheme, scheme))
+            }.scaleEffect(3).frame(width: 340, height: 80).background(background).environment(\.colorScheme, scheme))
         }
         write("banner", BannerView(), scale: 1)
         write("icon", AppIconView().scaleEffect(0.5).frame(width: 512, height: 512), scale: 1)

@@ -17,9 +17,9 @@ struct AppIconView: View {
                                      startPoint: .top, endPoint: .bottom))
             guitar
                 .frame(width: 288, height: 116)
-                .scaleEffect(x: -3.3, y: 3.3)      // mirrored: body lower left, headstock upper right
-                .rotationEffect(.degrees(-40))
-                .offset(x: 14, y: 2)
+                .scaleEffect(x: -3.1, y: 3.1)      // mirrored so it is a right-handed guitar
+                .rotationEffect(.degrees(-140))    // neck rises to the upper left, as in the panel
+                .offset(x: 4, y: 4)
                 .shadow(color: .black.opacity(0.35), radius: 18, x: 0, y: 14)
         }
         .frame(width: 824, height: 824)
@@ -57,18 +57,19 @@ struct AppIconView: View {
 /// A wide banner for the README and the repository's social preview: the icon beside the name.
 struct BannerView: View {
     var body: some View {
-        HStack(spacing: 56) {
+        HStack(spacing: 44) {
             AppIconView().scaleEffect(0.5).frame(width: 512, height: 512)
             VStack(alignment: .leading, spacing: 18) {
-                Text("Wiimote2Mac").font(.system(size: 96, weight: .bold, design: .rounded))
+                Text("Wiimote2Mac").font(.system(size: 84, weight: .bold, design: .rounded)).lineLimit(1).fixedSize()
                 Text("Your Wii guitar, on your Mac.")
-                    .font(.system(size: 40, weight: .medium, design: .rounded))
+                    .font(.system(size: 38, weight: .medium, design: .rounded))
+                    .lineLimit(1).fixedSize()
                     .opacity(0.9)
             }
             .foregroundStyle(.white)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 64)
+        .padding(.horizontal, 48)
         .frame(width: 1280, height: 640)
         .background(LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.11), Color(red: 0.06, green: 0.22, blue: 0.16)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))

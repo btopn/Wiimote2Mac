@@ -53,8 +53,8 @@ enum StatusIcon {
     }
 }
 
-/// The Les Paul silhouette from the panel drawing, shrunk to menu-bar size: body lower left,
-/// headstock upper right.
+/// The Les Paul silhouette from the panel drawing, shrunk to menu-bar size: headstock upper left,
+/// body lower right.
 private struct GuitarGlyph: Shape {
     func path(in rect: CGRect) -> Path {
         var guitar = LesPaulBody().path(in: .zero)
@@ -62,7 +62,7 @@ private struct GuitarGlyph: Shape {
         guitar.addPath(Headstock().path(in: .zero))
         // The drawing's own space is 288 wide and centred on (144, 58).
         let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY)
-            .rotated(by: -.pi / 4)
+            .rotated(by: -3 * .pi / 4)
             .scaledBy(x: -0.074, y: 0.074)
             .translatedBy(x: -150, y: -58)
         return guitar.applying(transform)
