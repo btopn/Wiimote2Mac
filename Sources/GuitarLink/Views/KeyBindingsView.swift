@@ -20,13 +20,13 @@ struct KeyBindingsView: View {
             HStack {
                 Text("Key bindings").font(.headline)
                 Spacer()
-                Button("Done", action: onDone).controlSize(.small)
+                Button("Done", action: onDone).buttonStyle(PillButtonStyle(prominent: false))
             }
             Text("These are Clone Hero's default keyboard controls, so there's nothing to set up. If you've changed them in Clone Hero, reset its keyboard controls in Settings → Controls.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 ForEach(rows, id: \.0) { name, code in
                     HStack {
                         Text(name)

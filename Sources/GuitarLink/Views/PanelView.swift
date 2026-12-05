@@ -4,16 +4,25 @@ import WiimoteSystem
 
 struct PanelView: View {
     @ObservedObject var model: AppModel
+    /// Off only when rendering the panel to an image, where there is no window to watch.
+    var tracksVisibility = true
     @State private var showingBindings = false
 
+    /// One size for every state. A menu-bar window that changes height between states is left with
+    /// blank bands above and below its content, so each state is laid out to fill the same space.
+    static let size = CGSize(width: 320, height: 400)
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             if showingBindings {
                 KeyBindingsView { showingBindings = false }
+                Spacer(minLength: 0)
             } else {
                 content
-                if !model.accessibilityGranted { accessibilityRow }
-                if model.connection == .guitar {
+                Spacer(minLength: 0)
+                if !model.accessibilityGranted {
+                    accessibilityRow
+                } else if model.connection == .guitar {
                     Text("Keys are paused while this panel is open.")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
@@ -24,9 +33,9 @@ struct PanelView: View {
             }
         }
         .padding(16)
-        .frame(width: 320)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .onAppear { model.refreshAccessibility() }
-        .background(PanelVisibilityReader { model.panelIsOpen = $0 })
+        .background { if tracksVisibility { PanelVisibilityReader { model.panelIsOpen = $0 } } }
     }
 
     @ViewBuilder private var content: some View {
@@ -66,21 +75,22 @@ struct PanelView: View {
     }
 
     private var accessibilityRow: some View {
-        HStack {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
             Text("Allow GuitarLink to send key presses")
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer()
+            Spacer(minLength: 4)
             Button("Open settings") {
                 model.requestAccessibility()
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
                     NSWorkspace.shared.open(url)
                 }
             }
-            .controlSize(.small)
+            .buttonStyle(PillButtonStyle(prominent: false))
         }
         .padding(8)
-        .background(.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+        .background(.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var footer: some View {
@@ -99,10 +109,13 @@ private struct NotConnectedView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("Connect your Wiimote").font(.headline)
             step(1, "Press the red sync button on your Wiimote. It's under the battery cover, and the lights start blinking.")
             step(2, "Then click Pair below.")
+
+            SyncHintView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             switch model.pairing {
             case .scanning:
@@ -137,8 +150,7 @@ private struct NotConnectedView: View {
 
     private var pairButton: some View {
         Button { model.pair() } label: { Text("Pair").frame(maxWidth: .infinity) }
-            .controlSize(.large)
-            .padding(.top, 4)
+            .buttonStyle(PillButtonStyle(prominent: true))
     }
 
     private func progress(_ text: String, canCancel: Bool) -> some View {
@@ -146,9 +158,45 @@ private struct NotConnectedView: View {
             ProgressView().controlSize(.small)
             Text(text).font(.callout)
             Spacer()
-            if canCancel { Button("Cancel") { model.cancelPairing() }.controlSize(.small) }
+            if canCancel { Button("Cancel") { model.cancelPairing() }.buttonStyle(PillButtonStyle(prominent: false)) }
         }
-        .padding(.top, 4)
+        .frame(height: 28)
+    }
+}
+
+/// The back of a Wiimote with its battery cover off, showing where the red sync button is.
+private struct SyncHintView: View {
+    private let shell = Color(white: 0.96)
+    private let edge = Color(white: 0.62)
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 11).fill(shell)
+                .overlay(RoundedRectangle(cornerRadius: 11).stroke(edge, lineWidth: 1.5))
+                .frame(width: 58, height: 124)
+            // Battery bay
+            RoundedRectangle(cornerRadius: 4).fill(Color(white: 0.84))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(edge, lineWidth: 0.75))
+                .frame(width: 44, height: 70).offset(y: 16)
+            ForEach(0..<2, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 3).fill(Color(white: 0.72))
+                    .frame(width: 17, height: 50).offset(x: i == 0 ? -10 : 10, y: 24)
+            }
+            // Sync button, just above the batteries
+            Circle().stroke(Color.red.opacity(0.35), lineWidth: 5).frame(width: 20, height: 20).offset(x: -12, y: -12)
+            Circle().fill(Color.red).frame(width: 9, height: 9).offset(x: -12, y: -12)
+            // Trigger outline at the top
+            RoundedRectangle(cornerRadius: 5).stroke(edge, lineWidth: 1).frame(width: 30, height: 22).offset(y: -44)
+
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.left").font(.caption2)
+                Text("sync").font(.caption)
+            }
+            .foregroundStyle(.secondary)
+            .offset(x: 30, y: -12)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("The sync button is the small red button under the battery cover")
     }
 }
 
@@ -193,5 +241,22 @@ private struct PanelVisibilityReader: NSViewRepresentable {
         }
 
         deinit { timer?.invalidate() }
+    }
+}
+
+/// Buttons drawn entirely in SwiftUI, so they look the same everywhere, including in rendered screenshots.
+struct PillButtonStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(prominent ? .body.weight(.semibold) : .caption.weight(.medium))
+            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .padding(.vertical, prominent ? 8 : 4)
+            .padding(.horizontal, prominent ? 12 : 10)
+            .background(prominent ? Color.accentColor : Color.primary.opacity(0.10),
+                        in: RoundedRectangle(cornerRadius: prominent ? 8 : 6))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Rectangle())
     }
 }

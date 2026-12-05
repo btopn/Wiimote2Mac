@@ -28,7 +28,7 @@ struct GuitarView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             ZStack {
                 // Neck with fret lines, then the headstock
                 Rectangle().fill(matte)
@@ -49,10 +49,6 @@ struct GuitarView: View {
                 LesPaulBody().stroke(outline, lineWidth: 0.75)
                 Rectangle().fill(gloss).frame(width: 7, height: 17).position(x: 180, y: 58)     // neck heel: no binding across the joint
 
-                // Stick and button near the neck (not used by Clone Hero; shown for likeness)
-                Circle().fill(hardware).frame(width: 9, height: 9).position(x: 200, y: 41)
-                Circle().fill(hardware).frame(width: 6, height: 6).position(x: 211, y: 40)
-
                 // Frets, green nearest the headstock
                 ForEach(Array(Self.fretColors.enumerated()), id: \.offset) { index, fret in
                     let pressed = guitar.frets.contains(fret.0)
@@ -64,17 +60,17 @@ struct GuitarView: View {
                         .position(x: 50 + CGFloat(index) * 21, y: 58)
                 }
 
-                // Strum bar: runs along the body; the upper edge is "up", the lower edge is "down"
+                // Strum bar: runs along the body, on the neck side; one edge is "up", the other "down"
                 Capsule().fill(Color(white: 0.02)).overlay(Capsule().stroke(hardware, lineWidth: 1))
-                    .frame(width: 46, height: 18).position(x: 238, y: 55)
-                strumHalf(pressed: guitar.strumUp).position(x: 238, y: 51.8)
-                strumHalf(pressed: guitar.strumDown).position(x: 238, y: 58.2)
+                    .frame(width: 42, height: 18).position(x: 219, y: 56)
+                strumHalf(pressed: guitar.strumUp).position(x: 219, y: 52.8)
+                strumHalf(pressed: guitar.strumDown).position(x: 219, y: 59.2)
 
                 // Plus and minus in their figure-eight housing
                 Capsule().fill(Color(white: 0.02)).overlay(Capsule().stroke(hardware, lineWidth: 1))
-                    .frame(width: 30, height: 16).rotationEffect(.degrees(30)).position(x: 262, y: 74)
-                small(guitar.plus, "plus").position(x: 256.5, y: 70.8)
-                small(guitar.minus, "minus").position(x: 267.5, y: 77.2)
+                    .frame(width: 30, height: 16).rotationEffect(.degrees(30)).position(x: 263, y: 62)
+                small(guitar.plus, "plus").position(x: 257.5, y: 58.8)
+                small(guitar.minus, "minus").position(x: 268.5, y: 65.2)
 
                 // Whammy bar: runs back along the lower edge and dips as it is pressed
                 Capsule()
@@ -85,8 +81,14 @@ struct GuitarView: View {
                 RoundedRectangle(cornerRadius: 2).fill(hardware).frame(width: 9, height: 7).position(x: 235, y: 88)
             }
             .frame(width: 288, height: 116)
+            // Drawn lying flat with the headstock on the left, then mirrored and tipped up 45 degrees:
+            // body lower left, headstock upper right, the way the guitar hangs when played.
+            .scaleEffect(x: -0.9, y: 0.9)
+            .rotationEffect(.degrees(-45))
+            .frame(width: 288, height: 236)
 
             HStack(spacing: 8) {
+                Spacer()
                 Image(systemName: "star.fill")
                     .font(.caption)
                     .foregroundStyle(tilt ? Color.yellow : Color.secondary.opacity(0.5))
@@ -106,14 +108,16 @@ struct GuitarView: View {
     private func strumHalf(pressed: Bool) -> some View {
         Capsule()
             .fill(pressed ? Color.accentColor : Color(white: 0.26))
-            .frame(width: 39, height: 5.4)
+            .frame(width: 35, height: 5.4)
     }
 
     private func small(_ pressed: Bool, _ symbol: String) -> some View {
         Circle()
             .fill(pressed ? Color.accentColor : Color(white: 0.24))
             .overlay(Circle().stroke(hardware, lineWidth: 0.75))
-            .overlay(Image(systemName: symbol).font(.system(size: 6, weight: .bold)).foregroundStyle(pressed ? Color.white : Color(white: 0.75)))
+            .overlay(Image(systemName: symbol).font(.system(size: 6, weight: .bold))
+                .foregroundStyle(pressed ? Color.white : Color(white: 0.75))
+                .rotationEffect(.degrees(45)).scaleEffect(x: -1))     // undo the guitar's mirror and tilt so the symbol reads upright
             .frame(width: 11, height: 11)
     }
 }

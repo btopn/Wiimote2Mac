@@ -53,18 +53,19 @@ enum StatusIcon {
     }
 }
 
-/// A small guitar silhouette lying on a diagonal: body at lower left, headstock at upper right.
+/// The Les Paul silhouette from the panel drawing, shrunk to menu-bar size: body lower left,
+/// headstock upper right.
 private struct GuitarGlyph: Shape {
     func path(in rect: CGRect) -> Path {
-        var shape = Path()
-        shape.addEllipse(in: CGRect(x: -6.5, y: -5.5, width: 13, height: 11))          // lower bout
-        shape.addEllipse(in: CGRect(x: 2.5, y: -4, width: 8, height: 8))                // upper bout
-        shape.addRoundedRect(in: CGRect(x: 8, y: -1.4, width: 12, height: 2.8), cornerSize: CGSize(width: 1, height: 1))   // neck
-        shape.addRoundedRect(in: CGRect(x: 19, y: -2.4, width: 4.5, height: 4.8), cornerSize: CGSize(width: 1.2, height: 1.2)) // headstock
-        let transform = CGAffineTransform(translationX: rect.midX - 4.2, y: rect.midY + 3.4)
-            .rotated(by: -.pi / 5.2)
-            .scaledBy(x: 0.72, y: 0.72)
-        return shape.applying(transform)
+        var guitar = LesPaulBody().path(in: .zero)
+        guitar.addRect(CGRect(x: 34, y: 49, width: 146, height: 18))        // neck
+        guitar.addPath(Headstock().path(in: .zero))
+        // The drawing's own space is 288 wide and centred on (144, 58).
+        let transform = CGAffineTransform(translationX: rect.midX, y: rect.midY)
+            .rotated(by: -.pi / 4)
+            .scaledBy(x: -0.074, y: 0.074)
+            .translatedBy(x: -150, y: -58)
+        return guitar.applying(transform)
     }
 }
 

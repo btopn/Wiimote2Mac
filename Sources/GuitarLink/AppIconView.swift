@@ -53,3 +53,24 @@ struct AppIconView: View {
 #Preview("App icon") {
     AppIconView().scaleEffect(0.25).frame(width: 256, height: 256)
 }
+
+/// A wide banner for the README and the repository's social preview: the icon beside the name.
+struct BannerView: View {
+    var body: some View {
+        HStack(spacing: 56) {
+            AppIconView().scaleEffect(0.5).frame(width: 512, height: 512)
+            VStack(alignment: .leading, spacing: 18) {
+                Text("GuitarLink").font(.system(size: 96, weight: .bold, design: .rounded))
+                Text("Your Wii guitar, on your Mac.")
+                    .font(.system(size: 40, weight: .medium, design: .rounded))
+                    .opacity(0.9)
+            }
+            .foregroundStyle(.white)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 64)
+        .frame(width: 1280, height: 640)
+        .background(LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.11), Color(red: 0.06, green: 0.22, blue: 0.16)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
+}
