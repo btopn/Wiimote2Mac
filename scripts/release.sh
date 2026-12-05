@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds build/Wiimote2Mac.dmg, the download people install from.
 #
-# By default the app is ad hoc signed and NOT notarized by Apple. It works, but the first time
+# By default the app is ad hoc signed (with the hardened runtime) and NOT notarized by Apple. It works, but the first time
 # someone opens it macOS says it can't verify the developer, and they have to allow it once under
 # System Settings > Privacy & Security > Open Anyway. The README walks through that.
 #
@@ -15,7 +15,9 @@ APP="build/Wiimote2Mac.app"
 DMG="build/Wiimote2Mac.dmg"
 
 swift test
-CODESIGN_IDENTITY="-" scripts/build-app.sh Wiimote2Mac release
+# Hardened runtime even when ad hoc signed: the app holds the Accessibility permission, and the
+# hardened runtime stops other software from loading code into it.
+HARDENED=1 CODESIGN_IDENTITY="-" scripts/build-app.sh Wiimote2Mac release
 
 if [ -n "${DEVELOPER_ID:-}" ] && [ -n "${NOTARY_PROFILE:-}" ]; then
     codesign --force --options runtime --timestamp --entitlements Resources/Wiimote2Mac.entitlements -s "$DEVELOPER_ID" "$APP"
