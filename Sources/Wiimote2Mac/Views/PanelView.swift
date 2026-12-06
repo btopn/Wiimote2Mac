@@ -58,16 +58,20 @@ struct PanelView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
             Circle().fill(Color.green).frame(width: 8, height: 8)
-            Text("Wiimote Connected").font(.headline)
+            Text("Connected").font(.headline).lineLimit(1).layoutPriority(1)
             Spacer()
             if let percent = model.batteryPercent {
                 Image(systemName: percent > 60 ? "battery.100percent" : percent > 25 ? "battery.50percent" : "battery.25percent")
                     .font(.caption)
                 Text("\(percent)%").font(.caption)
             }
+            Button("Disconnect") { model.disconnect() }
+                .buttonStyle(PillButtonStyle(prominent: false))
+                .help("Disconnect and switch off the Wiimote to save its batteries")
+                .padding(.leading, 4)
         }
         .foregroundStyle(.primary)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func caption(_ text: String) -> some View {

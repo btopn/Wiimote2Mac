@@ -10,6 +10,8 @@ final class FakeTransport: WiimoteTransport {
     var started = false
     func start() { started = true }
     func send(_ report: [UInt8]) { sent.append(report) }
+    var disconnectCalls = 0
+    func disconnect() { disconnectCalls += 1 }
 }
 
 final class FakeOutput: KeyOutput {
@@ -105,6 +107,22 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(output.events.allSatisfy { !$0.down })
         XCTAssertEqual(model.guitar, .idle)
         XCTAssertNil(model.batteryPercent)
+    }
+
+    func testDisconnectReleasesHeldKeysAndDropsTheLink() {
+        connectGuitar()
+        transport.onReport?(guitarReport(b4: 0xbf, b5: 0xaf))     // green + red + strum down
+        output.events.removeAll()
+        model.disconnect()
+        XCTAssertEqual(transport.disconnectCalls, 1)
+        XCTAssertEqual(output.events.count, 3)
+        XCTAssertTrue(output.events.allSatisfy { !$0.down })
+        XCTAssertEqual(model.guitar, .idle)
+    }
+
+    func testDisconnectWithNoWiimoteDoesNothing() {
+        model.disconnect()
+        XCTAssertEqual(transport.disconnectCalls, 0)
     }
 
     func testUnpluggingGuitarReleasesHeldKeys() {

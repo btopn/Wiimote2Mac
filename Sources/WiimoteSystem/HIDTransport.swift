@@ -1,4 +1,5 @@
 import Foundation
+import IOBluetooth
 import IOKit.hid
 
 /// A connected Wiimote, as raw HID reports. Reports in both directions start with the report ID.
@@ -8,6 +9,9 @@ public protocol WiimoteTransport: AnyObject {
     var onReport: (([UInt8]) -> Void)? { get set }
     func start()
     func send(_ report: [UInt8])
+    /// Drops the Wiimote's Bluetooth link, which also switches the Wiimote off. `onDetach` follows
+    /// once macOS notices the link is gone.
+    func disconnect()
 }
 
 /// Talks to a Wiimote that macOS has already attached as a Bluetooth HID device (which it does once
@@ -63,6 +67,26 @@ public final class HIDTransport: WiimoteTransport {
     public func send(_ report: [UInt8]) {
         guard let device, let id = report.first else { return }
         IOHIDDeviceSetReport(device, kIOHIDReportTypeOutput, CFIndex(id), report, report.count)
+    }
+
+    /// Call on the transport's queue (or the main thread when it has none), like every other callback.
+    public func disconnect() {
+        guard let device else { return }
+        // For a Bluetooth HID device, macOS reports the Bluetooth address as the serial number.
+        let address = IOHIDDeviceGetProperty(device, kIOHIDSerialNumberKey as CFString) as? String
+        // Closing the link waits on the Bluetooth stack, so keep it off the input queue.
+        DispatchQueue.global(qos: .userInitiated).async {
+            Self.bluetoothDevice(address: address)?.closeConnection()
+        }
+    }
+
+    private static func bluetoothDevice(address: String?) -> IOBluetoothDevice? {
+        if let address, let device = IOBluetoothDevice(addressString: address), device.isConnected() {
+            return device
+        }
+        // No usable address: fall back to whichever connected Wiimote macOS knows about.
+        let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []
+        return paired.first { $0.isConnected() && Pairing.isWiimote(name: $0.name, classOfDevice: $0.classOfDevice) }
     }
 
     private func attached(_ newDevice: IOHIDDevice) {

@@ -146,6 +146,18 @@ public final class AppModel: ObservableObject {
 
     public func requestAccessibility() { Accessibility.prompt() }
 
+    /// Disconnects the Wiimote so it switches off and stops using its batteries. Held keys are
+    /// released at once; the panel goes back to Pair when macOS reports the Wiimote gone.
+    public func disconnect() {
+        input { [weak self] in
+            guard let self, self.attached else { return }
+            self.trace?.note("DISCONNECT requested")
+            self.apply(nil)
+            self.publish()
+            self.transport.disconnect()
+        }
+    }
+
     /// Once-a-second housekeeping. Everything here is a safety net for something that normally
     /// resolves by itself through a callback.
     public func tick() {

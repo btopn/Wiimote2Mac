@@ -85,6 +85,7 @@ private final class PreviewTransport: WiimoteTransport {
     var onReport: (([UInt8]) -> Void)?
     func start() {}
     func send(_ report: [UInt8]) {}
+    func disconnect() {}
 }
 
 private struct PreviewOutput: KeyOutput {
