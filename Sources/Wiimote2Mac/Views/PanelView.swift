@@ -206,12 +206,12 @@ private struct SyncHintView: View {
 
             // Label sits clear of the Wiimote, to its left, pointing in at the button.
             HStack(spacing: 4) {
-                Text("sync").font(.callout.weight(.medium))
-                Image(systemName: "arrow.right").font(.caption)
+                Text("Sync").font(.title3.weight(.semibold))
+                Image(systemName: "arrow.right").font(.callout.weight(.semibold))
             }
             .foregroundStyle(Color.primary.opacity(0.85))
             .fixedSize()
-            .offset(x: -66, y: -12)
+            .offset(x: -72, y: -12)
         }
         .accessibilityElement()
         .accessibilityLabel("The sync button is the small red button under the battery cover")
