@@ -6,6 +6,7 @@
   <a href="https://www.buymeacoffee.com/btopn"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-black?logo=apple" alt="macOS on Apple Silicon">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+  <a href="https://github.com/btopn/Wiimote2Mac/releases"><img src="https://img.shields.io/github/downloads/btopn/Wiimote2Mac/total" alt="Downloads"></a>
 </p>
 
 # Wiimote2Mac
