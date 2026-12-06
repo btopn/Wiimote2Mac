@@ -6,48 +6,36 @@ import WiimoteSystem
 /// and a red Wiimote with a slash through it when nothing is connected. Shape and slash carry the
 /// meaning too, so it doesn't rely on telling red from green.
 enum StatusIcon {
-    enum Kind: Hashable {
-        case guitarConnected, wiimoteConnected, disconnected
-    }
-
-    static func kind(for connection: AppModel.Connection) -> Kind {
+    static func accessibilityLabel(for connection: AppModel.Connection) -> String {
         switch connection {
-        case .guitar: return .guitarConnected
-        case .wiimote, .unsupportedAccessory: return .wiimoteConnected
-        case .noWiimote: return .disconnected
-        }
-    }
-
-    static func accessibilityLabel(for kind: Kind) -> String {
-        switch kind {
-        case .guitarConnected: return "Wiimote2Mac: guitar connected"
-        case .wiimoteConnected: return "Wiimote2Mac: Wiimote connected, no guitar"
-        case .disconnected: return "Wiimote2Mac: no Wiimote connected"
+        case .guitar: return "Wiimote2Mac: guitar connected"
+        case .wiimote, .unsupportedAccessory: return "Wiimote2Mac: Wiimote connected, no guitar"
+        case .noWiimote: return "Wiimote2Mac: no Wiimote connected"
         }
     }
 
     static let green = Color(red: 0.16, green: 0.70, blue: 0.30)
     static let red = Color(red: 0.90, green: 0.22, blue: 0.20)
 
-    @MainActor private static var cache: [Kind: NSImage] = [:]
+    @MainActor private static var cache: [AppModel.Connection: NSImage] = [:]
 
-    @MainActor static func image(for kind: Kind) -> NSImage {
-        if let cached = cache[kind] { return cached }
-        let renderer = ImageRenderer(content: glyph(kind))
+    @MainActor static func image(for connection: AppModel.Connection) -> NSImage {
+        if let cached = cache[connection] { return cached }
+        let renderer = ImageRenderer(content: glyph(connection))
         renderer.scale = 2
         let image = renderer.nsImage ?? NSImage(size: NSSize(width: 22, height: 18))
         image.isTemplate = false
-        cache[kind] = image
+        cache[connection] = image
         return image
     }
 
-    @ViewBuilder static func glyph(_ kind: Kind) -> some View {
-        switch kind {
-        case .guitarConnected:
+    @ViewBuilder static func glyph(_ connection: AppModel.Connection) -> some View {
+        switch connection {
+        case .guitar:
             GuitarGlyph().fill(green).frame(width: 22, height: 18)
-        case .wiimoteConnected:
+        case .wiimote, .unsupportedAccessory:
             WiimoteGlyph(color: green, slashed: false).frame(width: 22, height: 18)
-        case .disconnected:
+        case .noWiimote:
             WiimoteGlyph(color: red, slashed: true).frame(width: 22, height: 18)
         }
     }
@@ -96,9 +84,9 @@ private struct WiimoteGlyph: View {
 
 #Preview("Menu bar icons") {
     HStack(spacing: 16) {
-        StatusIcon.glyph(.guitarConnected)
-        StatusIcon.glyph(.wiimoteConnected)
-        StatusIcon.glyph(.disconnected)
+        StatusIcon.glyph(.guitar)
+        StatusIcon.glyph(.wiimote)
+        StatusIcon.glyph(.noWiimote)
     }
     .padding()
     .scaleEffect(4)

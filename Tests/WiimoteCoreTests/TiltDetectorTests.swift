@@ -8,31 +8,8 @@ final class TiltDetectorTests: XCTestCase {
         return result
     }
 
-    func testHysteresisRisingAxis() {
-        var d = TiltDetector(axis: .y, onThreshold: 150, offThreshold: 140, smoothing: 1)
-        XCTAssertFalse(d.update(Accel(x: 0, y: 149, z: 0)))
-        XCTAssertTrue(d.update(Accel(x: 0, y: 150, z: 0)))
-        XCTAssertTrue(d.update(Accel(x: 0, y: 141, z: 0)), "between the thresholds it stays on")
-        XCTAssertFalse(d.update(Accel(x: 0, y: 140, z: 0)))
-        XCTAssertFalse(d.update(Accel(x: 0, y: 149, z: 0)), "between the thresholds it stays off")
-    }
-
-    func testInvertedAxis() {
-        var d = TiltDetector(axis: .y, onThreshold: 104, offThreshold: 107, smoothing: 1)
-        XCTAssertFalse(d.update(Accel(x: 0, y: 105, z: 0)))
-        XCTAssertTrue(d.update(Accel(x: 0, y: 104, z: 0)))
-        XCTAssertTrue(d.update(Accel(x: 0, y: 106, z: 0)))
-        XCTAssertFalse(d.update(Accel(x: 0, y: 107, z: 0)))
-    }
-
-    func testUsesTheChosenAxis() {
-        var d = TiltDetector(axis: .x, onThreshold: 150, offThreshold: 140, smoothing: 1)
-        XCTAssertFalse(d.update(Accel(x: 100, y: 255, z: 255)))
-        XCTAssertTrue(d.update(Accel(x: 150, y: 0, z: 0)))
-    }
-
     func testSmoothingIgnoresASingleSpike() {
-        var d = TiltDetector.guitar
+        var d = TiltDetector()
         XCTAssertFalse(feed(&d, y: 115))
         XCTAssertFalse(d.update(Accel(x: 128, y: 60, z: 128)), "one jolt from strumming is not a tilt")
         XCTAssertFalse(feed(&d, y: 115))
@@ -42,7 +19,7 @@ final class TiltDetectorTests: XCTestCase {
 
     func testFixtureTilt() throws {
         let sections = try Fixture.load("guitar")
-        var d = TiltDetector.guitar
+        var d = TiltDetector()
         var onDuring: [String: Bool] = [:]
         var last = false
         for section in sections {
@@ -59,18 +36,18 @@ final class TiltDetectorTests: XCTestCase {
         XCTAssertFalse(last, "back in playing position it must be off")
     }
 
-    // MARK: The guitar's detector follows how the person holds it
+    // MARK: The detector follows how the person holds it
 
     func testHoldingTheGuitarUprightIsNotATilt() {
         // Seen on hardware: with fixed thresholds, a player whose normal position read "raised"
         // had the star-power key held down for minutes on end.
-        var d = TiltDetector.guitar
+        var d = TiltDetector()
         for _ in 0..<900 { XCTAssertFalse(d.update(Accel(x: 128, y: 96, z: 128))) }
     }
 
     func testRaisingTheNeckFromAnyRestingPositionIsATilt() {
         for resting: UInt8 in [96, 110, 125] {
-            var d = TiltDetector.guitar
+            var d = TiltDetector()
             XCTAssertFalse(feed(&d, y: resting, times: 200))
             XCTAssertTrue(feed(&d, y: resting - 18, times: 40), "resting \(resting)")
             XCTAssertFalse(feed(&d, y: resting, times: 60), "resting \(resting)")
@@ -78,7 +55,7 @@ final class TiltDetectorTests: XCTestCase {
     }
 
     func testSlowlyShiftingPositionIsNotATilt() {
-        var d = TiltDetector.guitar
+        var d = TiltDetector()
         var y = 120.0
         for _ in 0..<2700 {                     // 30 seconds drifting by 24 counts
             y -= 24.0 / 2700
@@ -87,7 +64,7 @@ final class TiltDetectorTests: XCTestCase {
     }
 
     func testARaiseThatIsHeldLetsGoByItself() {
-        var d = TiltDetector.guitar
+        var d = TiltDetector()
         _ = feed(&d, y: 115, times: 200)
         XCTAssertTrue(feed(&d, y: 97, times: 40))
         XCTAssertFalse(feed(&d, y: 97, times: 1800), "after 20 s in the new position, that position is normal")

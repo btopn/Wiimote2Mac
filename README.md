@@ -159,7 +159,7 @@ The full technical write-up is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 You need Xcode's command-line tools on an Apple Silicon Mac.
 
 ```bash
-swift test                          # 110 tests, including replays of real hardware recordings
+swift test                          # 102 tests, including replays of real hardware recordings
 scripts/build-app.sh Wiimote2Mac     # makes build/Wiimote2Mac.app, signed for use on your own Mac
 ```
 
@@ -172,7 +172,6 @@ ad hoc signing, macOS forgets the Accessibility and Bluetooth permissions every 
 |---|---|
 | `scripts/measure-stalls.sh` | Measures how evenly the Wiimote's input arrives |
 | `swift run Recorder guitar out.txt` | Records real input as a test fixture, with spoken prompts |
-| `swift run EventEcho` | Shows what an app receives when synthetic keys are held and strummed |
 | `defaults write dev.wiimote2mac.app Trace -bool YES` | Makes the app keep a rolling trace in `~/Library/Logs/Wiimote2Mac/` |
 | `Wiimote2Mac -RenderPreviews <folder>` | Renders the panel, icons and banner to PNGs |
 

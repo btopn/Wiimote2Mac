@@ -79,7 +79,7 @@ public final class AppModel: ObservableObject {
     private var attached = false
     private var paused = false
     private var sequencer = ConnectionSequencer()
-    private var tiltDetector = TiltDetector.guitar
+    private var tiltDetector = TiltDetector()
     private var mapper = KeyMapper()
     private var secondsHandshakeStalled = 0
     private var reportCount = 0
@@ -282,7 +282,7 @@ public final class AppModel: ObservableObject {
     /// Records the guitar state for the drawing and sends whatever key changes follow from it.
     /// nil means "no guitar right now": everything held is released.
     private func apply(_ snapshot: ControllerSnapshot?) {
-        if snapshot == nil { tiltDetector = .guitar }
+        if snapshot == nil { tiltDetector = TiltDetector() }
         let guitar = snapshot?.guitar ?? .idle
         let tilt = snapshot?.tilt ?? false
         if let trace, snapshot != nil, guitar != shown.guitar || tilt != shown.tilt {

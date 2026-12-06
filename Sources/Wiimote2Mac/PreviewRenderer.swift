@@ -8,12 +8,7 @@ import WiimoteSystem
 enum PreviewRenderer {
     static func runIfRequested() {
         if let iconPath = UserDefaults.standard.string(forKey: "RenderIcon") {
-            let renderer = ImageRenderer(content: AppIconView())
-            renderer.scale = 1
-            if let image = renderer.nsImage, let tiff = image.tiffRepresentation,
-               let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-                try? png.write(to: URL(fileURLWithPath: iconPath))
-            }
+            writePNG(AppIconView(), to: URL(fileURLWithPath: iconPath), scale: 1)
             exit(0)
         }
         guard let folder = UserDefaults.standard.string(forKey: "RenderPreviews") else { return }
@@ -21,12 +16,9 @@ enum PreviewRenderer {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
 
         func write<V: View>(_ name: String, _ view: V, scale: CGFloat = 2) {
-            let renderer = ImageRenderer(content: view)
-            renderer.scale = scale
-            guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
-                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
-            try? png.write(to: url.appendingPathComponent("\(name).png"))
+            writePNG(view, to: url.appendingPathComponent("\(name).png"), scale: scale)
         }
+        let schemes = [(ColorScheme.light, "light", Color(white: 0.93)), (ColorScheme.dark, "dark", Color(white: 0.16))]
 
         // Whole-panel states, driven by feeding a stand-in transport the same reports a Wiimote sends.
         let status: [UInt8] = [0x20, 0, 0, 0x12, 0, 0, 0xc9]
@@ -40,8 +32,7 @@ enum PreviewRenderer {
             let transport = PreviewTransport()
             let model = AppModel(transport: transport, output: PreviewOutput(), accessibilityCheck: { accessibility })
             drive(transport)
-            for (scheme, suffix) in [(ColorScheme.light, "light"), (ColorScheme.dark, "dark")] {
-                let background = scheme == .light ? Color(white: 0.93) : Color(white: 0.16)
+            for (scheme, suffix, background) in schemes {
                 write("panel-\(name)-\(suffix)",
                       PanelView(model: model, tracksVisibility: false)
                           .background(background, in: RoundedRectangle(cornerRadius: 12))
@@ -65,18 +56,25 @@ enum PreviewRenderer {
             t.onReport?(guitarReport(b4: 0xff, b5: 0xff, whammy: 0xef))
         }
 
-        for (scheme, suffix) in [(ColorScheme.light, "light"), (ColorScheme.dark, "dark")] {
-            let background = scheme == .light ? Color(white: 0.93) : Color(white: 0.16)
+        for (scheme, suffix, background) in schemes {
             write("icons-\(suffix)", HStack(spacing: 14) {
-                StatusIcon.glyph(.guitarConnected)
-                StatusIcon.glyph(.wiimoteConnected)
-                StatusIcon.glyph(.disconnected)
+                StatusIcon.glyph(.guitar)
+                StatusIcon.glyph(.wiimote)
+                StatusIcon.glyph(.noWiimote)
             }.scaleEffect(3).frame(width: 340, height: 80).background(background).environment(\.colorScheme, scheme))
         }
         write("banner", BannerView(), scale: 1)
         write("icon", AppIconView().scaleEffect(0.5).frame(width: 512, height: 512), scale: 1)
         write("key-bindings", KeyBindingsView {}.padding(16).frame(width: PanelView.size.width, height: PanelView.size.height, alignment: .top).background(Color(white: 0.93)))
         exit(0)
+    }
+
+    private static func writePNG<V: View>(_ view: V, to url: URL, scale: CGFloat) {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = scale
+        guard let tiff = renderer.nsImage?.tiffRepresentation,
+              let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+        try? png.write(to: url)
     }
 }
 

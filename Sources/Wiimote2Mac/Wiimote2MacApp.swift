@@ -32,37 +32,13 @@ struct Wiimote2MacApp: App {
     }()
 
     private static func makeOutput() -> KeyOutput {
-        // Order matters: the log sits innermost so it records the moment each key is really sent.
-        var output: KeyOutput = CGEventKeyOutput()
-        if let trace { output = TracingKeyOutput(wrapping: output, trace: trace) }
-        if UserDefaults.standard.bool(forKey: "LogKeys") { output = LoggingKeyOutput(wrapping: output) }
-        let strumDelay = UserDefaults.standard.integer(forKey: "StrumDelayMs")     // experimental; 0 = off
-        if strumDelay > 0 { output = DelayedStrumOutput(wrapping: output, delayMilliseconds: strumDelay) }
-        return output
+        let output = CGEventKeyOutput()
+        guard let trace else { return output }
+        return TracingKeyOutput(wrapping: output, trace: trace)
     }
 
     init() {
         PreviewRenderer.runIfRequested()
-        if let path = UserDefaults.standard.string(forKey: "LinkInfo") {      // diagnostic: write link details and quit
-            var text = LinkDiagnostics.describe()
-            let handle = UserDefaults.standard.integer(forKey: "LinkHandle")
-            if handle > 0 {
-                text += "\n" + LinkDiagnostics.sniffReport(handle: UInt16(handle),
-                                                          exitSniff: UserDefaults.standard.bool(forKey: "ExitSniff"),
-                                                          forbidSniff: UserDefaults.standard.bool(forKey: "ForbidSniff"))
-            }
-            try? text.write(toFile: path, atomically: true, encoding: .utf8)
-            exit(0)
-        }
-        if UserDefaults.standard.bool(forKey: "HighPriorityLink") {           // experimental; off by default
-            let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Wiimote2Mac/link.log")
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-            let handle = FileHandle(forWritingAtPath: url.path)
-            let timer = Timer(timeInterval: 5, repeats: true) { _ in
-                handle?.write((LinkTuning.setHighPriority(true) + "\n").data(using: .utf8)!)
-            }
-            RunLoop.main.add(timer, forMode: .common)
-        }
     }
 
     var body: some Scene {
@@ -81,8 +57,7 @@ private struct StatusLabel: View {
     @ObservedObject var status: StatusModel
 
     var body: some View {
-        let kind = StatusIcon.kind(for: status.connection)
-        Image(nsImage: StatusIcon.image(for: kind))
-            .accessibilityLabel(StatusIcon.accessibilityLabel(for: kind))
+        Image(nsImage: StatusIcon.image(for: status.connection))
+            .accessibilityLabel(StatusIcon.accessibilityLabel(for: status.connection))
     }
 }

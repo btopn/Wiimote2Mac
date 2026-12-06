@@ -128,11 +128,15 @@ public final class Pairing: NSObject, PairingControlling, IOBluetoothDeviceInqui
 
     // MARK: PairingControlling
 
-    public func start() {
+    private var isBusy: Bool {
         switch state {
-        case .scanning, .pairing, .connecting: return
-        case .idle, .done, .failed: break
+        case .scanning, .pairing, .connecting: return true
+        case .idle, .done, .failed: return false
         }
+    }
+
+    public func start() {
+        guard !isBusy else { return }
         guard hookAvailable else {
             state = .failed("Pairing isn't supported on this version of macOS.")
             return
@@ -146,22 +150,10 @@ public final class Pairing: NSObject, PairingControlling, IOBluetoothDeviceInqui
 
         attempt += 1
         let thisAttempt = attempt
-        inquiryHasStarted = false
-        stopRequested = false
-        stopSent = false
-        cancelled = false
-        found = nil
-        let inquiry = makeInquiry(self)
-        self.inquiry = inquiry
         state = .scanning
-        if inquiry.start() != kIOReturnSuccess {
-            self.inquiry = nil
+        guard beginInquiry(scrub: false) else {
             state = .failed("Bluetooth isn't available. Turn it on and try again.")
             return
-        }
-        schedule(Self.scanStartGrace) { [weak self, weak inquiry] in
-            guard let self, let inquiry else { return }
-            self.inquiryIsRunning(sender: inquiry)
         }
         // If macOS never calls back (Bluetooth off, permission denied), don't spin forever.
         schedule(Self.scanTimeout) { [weak self] in
@@ -213,26 +205,30 @@ public final class Pairing: NSObject, PairingControlling, IOBluetoothDeviceInqui
     /// Starts a scan only in order to stop it. A stop sent to a running scan is the one thing that
     /// reliably ends macOS's re-running of scans for this app, whatever left them going.
     public func scrubScan() {
-        switch state {
-        case .scanning, .pairing, .connecting: return
-        case .idle, .done, .failed: break
-        }
-        guard inquiry == nil else { return }
+        guard !isBusy, inquiry == nil else { return }
+        beginInquiry(scrub: true)
+    }
+
+    /// Starts a scan. A scrub scan is stopped as soon as it is known to be running and never acts
+    /// on anything it finds. Returns false if macOS refused to start it.
+    @discardableResult
+    private func beginInquiry(scrub: Bool) -> Bool {
         let scan = makeInquiry(self)
         inquiry = scan
         inquiryHasStarted = false
         stopSent = false
-        stopRequested = true        // stop as soon as it is known to be running
-        cancelled = true            // and never act on anything it finds
+        stopRequested = scrub
+        cancelled = scrub
         found = nil
         guard scan.start() == kIOReturnSuccess else {
             inquiry = nil
-            return
+            return false
         }
         schedule(Self.scanStartGrace) { [weak self, weak scan] in
             guard let self, let scan else { return }
             self.inquiryIsRunning(sender: scan)
         }
+        return true
     }
 
     // MARK: Scan events

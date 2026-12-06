@@ -9,7 +9,6 @@ let package = Package(
         .target(name: "WiimoteSystem", dependencies: ["WiimoteCore"]),
         .executableTarget(name: "Wiimote2Mac", dependencies: ["WiimoteCore", "WiimoteSystem"]),
         .executableTarget(name: "Recorder", dependencies: ["WiimoteCore", "WiimoteSystem"]),
-        .executableTarget(name: "EventEcho"),
         .executableTarget(name: "StallProbe"),
         .testTarget(name: "WiimoteCoreTests", dependencies: ["WiimoteCore"], resources: [.copy("Fixtures")]),
         .testTarget(name: "WiimoteSystemTests", dependencies: ["WiimoteSystem"]),
