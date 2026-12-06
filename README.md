@@ -175,6 +175,13 @@ ad hoc signing, macOS forgets the Accessibility and Bluetooth permissions every 
 | `defaults write dev.wiimote2mac.app Trace -bool YES` | Makes the app keep a rolling trace in `~/Library/Logs/Wiimote2Mac/` |
 | `Wiimote2Mac -RenderPreviews <folder>` | Renders the panel, icons and banner to PNGs |
 
+## How it was made
+
+Wiimote2Mac was built with an AI coding assistant (Claude). I directed it and tried every change on a
+real Wiimote and Guitar Hero guitar. The protocol details and timing numbers in
+[docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) were measured on that hardware. Bug reports and pull
+requests welcome.
+
 ## Support
 
 If Wiimote2Mac got your old guitar off the shelf, you can say thanks here:
