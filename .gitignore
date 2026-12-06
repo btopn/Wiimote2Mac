@@ -1,5 +1,35 @@
-.build/
-build/
-.superpowers/
-spike/
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Xcode (if the package is opened in Xcode)
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+
+# Our build output: build/Wiimote2Mac.app, the DMG and the notarization zip
+build/
+*.dmg
+*.zip
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local AI tool state and settings
+.claude/settings.local.json
+.superpowers/
+
+# Local experiments and their logs, kept out of the repository
+spike/
+*.log

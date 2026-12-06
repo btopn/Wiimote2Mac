@@ -341,9 +341,9 @@ public final class Pairing: NSObject, PairingControlling, IOBluetoothDeviceInqui
         state = .connecting
         let thisAttempt = attempt
         let failure = State.failed("Couldn't connect. Press the sync button and try again.")
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = device.openConnection()
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async {
                 guard let self, self.attempt == thisAttempt, self.state == .connecting else { return }
                 self.found = nil
                 self.state = result == kIOReturnSuccess ? .done : failure
