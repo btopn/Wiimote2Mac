@@ -63,15 +63,16 @@ struct GuitarView: View {
                 // Strum bar: runs along the body, on the neck side; one edge is "up", the other "down"
                 Capsule().fill(Color(white: 0.02)).overlay(Capsule().stroke(hardware, lineWidth: 1))
                     .frame(width: 42, height: 18).position(x: 219, y: 56)
-                // Placed so that, once the guitar is turned, strumming down lights the lower edge.
-                strumHalf(pressed: guitar.strumDown).position(x: 219, y: 52.8)
-                strumHalf(pressed: guitar.strumUp).position(x: 219, y: 59.2)
+                // Which half lights for which direction, and which of plus and minus is which below, were
+                // corrected by trying them on the real guitar. Don't swap them by reasoning about the turn.
+                strumHalf(pressed: guitar.strumUp).position(x: 219, y: 52.8)
+                strumHalf(pressed: guitar.strumDown).position(x: 219, y: 59.2)
 
                 // Plus and minus in their figure-eight housing
                 Capsule().fill(Color(white: 0.02)).overlay(Capsule().stroke(hardware, lineWidth: 1))
                     .frame(width: 30, height: 16).rotationEffect(.degrees(30)).position(x: 263, y: 62)
-                small(guitar.plus, "plus").position(x: 257.5, y: 58.8)
-                small(guitar.minus, "minus").position(x: 268.5, y: 65.2)
+                small(guitar.minus, "minus").position(x: 257.5, y: 58.8)
+                small(guitar.plus, "plus").position(x: 268.5, y: 65.2)
 
                 // Whammy bar: on the cutaway side of the body, mounted at its tail end. The bar reaches
                 // up along the edge and swings in over the body as it is pressed.
