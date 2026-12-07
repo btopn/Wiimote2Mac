@@ -1,0 +1,103 @@
+import XCTest
+@testable import WiimoteCore
+
+final class CalibrationTests: XCTestCase {
+    let beats = (0..<16).map { 2.0 + Double($0) * 0.6 }
+
+    func testSteadyLateStrumsMeasureTheirLag() throws {
+        let strums = beats.enumerated().map { $1 + 0.040 + ($0 % 2 == 0 ? 0.004 : -0.004) }
+        let m = try XCTUnwrap(Calibration.measure(beats: beats, strums: strums))
+        XCTAssertEqual(m.lagMs, 40, accuracy: 0.01)
+        XCTAssertEqual(m.hits, 16)
+        XCTAssertEqual(m.beats, 16)
+        XCTAssertTrue(m.isSteady)
+    }
+
+    func testEarlyStrumsGiveANegativeLag() throws {
+        let m = try XCTUnwrap(Calibration.measure(beats: beats, strums: beats.map { $0 - 0.015 }))
+        XCTAssertEqual(m.lagMs, -15, accuracy: 0.01)
+    }
+
+    func testCountInAndDoubleStrumsAreIgnored() throws {
+        var strums = beats.map { $0 + 0.030 }
+        strums += [0.2, 0.8, 1.4]                 // count-in, before the first measured beat
+        strums.append(beats[5] + 0.300)           // a stray strum halfway between beats
+        let m = try XCTUnwrap(Calibration.measure(beats: beats, strums: strums))
+        XCTAssertEqual(m.lagMs, 30, accuracy: 0.01)
+        XCTAssertEqual(m.hits, 16)
+    }
+
+    func testAStalledStrumIsDroppedAsAnOutlier() throws {
+        var strums = beats.map { $0 + 0.030 }
+        strums[7] += 0.150                        // a Bluetooth stall held this one back
+        let m = try XCTUnwrap(Calibration.measure(beats: beats, strums: strums))
+        XCTAssertEqual(m.lagMs, 30, accuracy: 0.01)
+        XCTAssertEqual(m.hits, 15)
+    }
+
+    func testTooFewStrumsGiveNoMeasurement() {
+        XCTAssertNil(Calibration.measure(beats: beats, strums: Array(beats.prefix(5))))
+        XCTAssertNil(Calibration.measure(beats: beats, strums: []))
+    }
+
+    func testScatteredStrumsAreNotSteady() throws {
+        let jitter: [Double] = [0.06, -0.05, 0.04, -0.06, 0.05, -0.04, 0.06, -0.05,
+                                0.04, -0.06, 0.05, -0.04, 0.06, -0.05, 0.04, -0.06]
+        let m = try XCTUnwrap(Calibration.measure(beats: beats, strums: zip(beats, jitter).map(+)))
+        XCTAssertFalse(m.isSteady)
+    }
+
+    func testCloneHeroOffsets() {
+        // Sound 180 ms late, screen and guitar 25 ms late together.
+        let o = Calibration.cloneHeroOffsets(audioLagMs: 205.4, videoLagMs: 25.2)
+        XCTAssertEqual(o.audio, 180)
+        XCTAssertEqual(o.video, 25)
+    }
+
+    // MARK: settings.ini
+
+    let ini = """
+    [game]
+    practice_delay = 2000
+
+    [offsets]
+    video = 0
+    audio = 170
+
+    [servers]
+    server0 = \n
+    """
+
+    func testReadsOffsets() throws {
+        let o = try XCTUnwrap(CloneHeroINI.offsets(in: ini))
+        XCTAssertEqual(o.audio, 170)
+        XCTAssertEqual(o.video, 0)
+    }
+
+    func testRewritesOnlyTheOffsets() {
+        let out = CloneHeroINI.setting(audio: 42, video: -7, in: ini)
+        XCTAssertEqual(out, ini.replacingOccurrences(of: "video = 0", with: "video = -7")
+                               .replacingOccurrences(of: "audio = 170", with: "audio = 42"))
+    }
+
+    func testKeepsWindowsLineEndings() {
+        let crlf = ini.replacingOccurrences(of: "\n", with: "\r\n")
+        let out = CloneHeroINI.setting(audio: 5, video: 6, in: crlf)
+        XCTAssertFalse(out.replacingOccurrences(of: "\r\n", with: "").contains("\n"))
+        XCTAssertEqual(CloneHeroINI.offsets(in: out)?.audio, 5)
+        XCTAssertEqual(CloneHeroINI.offsets(in: out)?.video, 6)
+    }
+
+    func testAddsAMissingSection() {
+        let out = CloneHeroINI.setting(audio: 12, video: 3, in: "[game]\nfoo = 1\n")
+        XCTAssertEqual(CloneHeroINI.offsets(in: out)?.audio, 12)
+        XCTAssertEqual(CloneHeroINI.offsets(in: out)?.video, 3)
+        XCTAssertTrue(out.hasPrefix("[game]\nfoo = 1\n"))
+    }
+
+    func testAddsMissingKeys() {
+        let out = CloneHeroINI.setting(audio: 12, video: 3, in: "[offsets]\naudio = 1\n[x]\n")
+        XCTAssertEqual(CloneHeroINI.offsets(in: out)?.audio, 12)
+        XCTAssertEqual(CloneHeroINI.offsets(in: out)?.video, 3)
+    }
+}

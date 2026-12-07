@@ -84,6 +84,28 @@ Next time you play, press the sync button and click **Pair** again. It reconnect
 - **Leave the keyboard controls on their defaults.** Wiimote2Mac sends exactly those keys. If you've
   changed them before, reset them under Settings → Controls.
 
+### Get the timing right
+
+If the music and the notes don't quite line up, click the Wiimote2Mac icon and choose **Calibrate**.
+It takes about 30 seconds:
+
+1. **Listen.** Strum along to some clicks.
+2. **Watch.** Strum as silent notes land in a slot on screen.
+3. **Apply.** Wiimote2Mac works out Clone Hero's audio and video offsets from how your strums
+   actually arrived, and writes them into Clone Hero's settings. If Clone Hero is open it quits it
+   first, because Clone Hero saves over its settings when it closes. Your old settings are kept
+   next to them as `settings.ini.before-calibration`.
+
+Use the speakers or headphones you play with, since each has its own delay. You can nudge either
+number by a millisecond before applying.
+
+<p align="center">
+  <img src="docs/images/calibration-intro.png" alt="Calibration: introduction" width="200">
+  <img src="docs/images/calibration-listening.png" alt="Calibration: strum on every click" width="200">
+  <img src="docs/images/calibration-watching.png" alt="Calibration: strum as each note lands in the slot" width="200">
+  <img src="docs/images/calibration-results.png" alt="Calibration: the measured offsets, ready to apply" width="200">
+</p>
+
 ## What works
 
 | On the guitar | In Clone Hero |
@@ -108,9 +130,9 @@ Press the red sync button again, right before you click Pair. The Wiimote only l
 Check that Wiimote2Mac is switched on under System Settings → Privacy & Security → Accessibility, and
 that the Wiimote2Mac window is closed while you play.
 
-**Notes feel late or get missed.**
-Turn VSync off in Clone Hero, and run its calibration (Settings → Calibration). If it's still off,
-that's the Bluetooth limit described above.
+**The music doesn't line up with the notes, or notes feel late.**
+Turn VSync off in Clone Hero, then run **Calibrate** (see [Get the timing right](#get-the-timing-right)).
+If it's still off, that's the Bluetooth limit described above.
 
 **Star power goes off by itself, or won't trigger when I raise the neck.**
 Wiimote2Mac learns how you hold the guitar over the first few seconds. Hold it the way you play, then
@@ -160,7 +182,7 @@ The full technical write-up is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 You need Xcode's command-line tools on an Apple Silicon Mac.
 
 ```bash
-swift test                          # 102 tests, including replays of real hardware recordings
+swift test                          # 119 tests, including replays of real hardware recordings
 scripts/build-app.sh Wiimote2Mac     # makes build/Wiimote2Mac.app, signed for use on your own Mac
 ```
 

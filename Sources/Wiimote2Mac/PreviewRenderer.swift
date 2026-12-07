@@ -56,6 +56,24 @@ enum PreviewRenderer {
             t.onReport?(guitarReport(b4: 0xff, b5: 0xff, whammy: 0xef))
         }
 
+        // Calibration screens, with a guitar connected so the Start buttons are live.
+        let calTransport = PreviewTransport()
+        let calModel = AppModel(transport: calTransport, output: PreviewOutput(), accessibilityCheck: { true })
+        calTransport.onAttach?(); calTransport.onReport?(status); calTransport.onReport?(ack)
+        calTransport.onReport?(ack); calTransport.onReport?(guitarID)
+        let heard = CalibrationMeasurement(lagMs: 196.4, spreadMs: 9.1, hits: 16, beats: 16)
+        let seen = CalibrationMeasurement(lagMs: 31.7, spreadMs: 11.8, hits: 15, beats: 16)
+        let calibrationScreens: [(String, CalibrationSession.Phase)] =
+            [("intro", .intro), ("listening", .listening), ("ready-to-watch", .readyToWatch), ("watching", .watching), ("results", .results)]
+        for (name, phase) in calibrationScreens {
+            let session = CalibrationSession(model: calModel, previewPhase: phase, audio: phase == .intro ? nil : heard,
+                                             video: phase == .results ? seen : nil)
+            for (scheme, suffix, background) in schemes {
+                write("calibration-\(name)-\(suffix)", CalibrationView(session: session, status: calModel.status)
+                    .background(background).environment(\.colorScheme, scheme))
+            }
+        }
+
         for (scheme, suffix, background) in schemes {
             write("icons-\(suffix)", HStack(spacing: 14) {
                 StatusIcon.glyph(.guitar)
@@ -65,7 +83,6 @@ enum PreviewRenderer {
         }
         write("banner", BannerView(), scale: 1)
         write("icon", AppIconView().scaleEffect(0.5).frame(width: 512, height: 512), scale: 1)
-        write("key-bindings", KeyBindingsView {}.padding(16).frame(width: PanelView.size.width, height: PanelView.size.height, alignment: .top).background(Color(white: 0.93)))
         exit(0)
     }
 

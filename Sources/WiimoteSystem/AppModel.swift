@@ -43,11 +43,24 @@ public final class AppModel: ObservableObject {
     /// While the panel is open no keys are sent: the person is looking at the drawing, and the app
     /// behind the panel would otherwise be typed into. The drawing keeps updating.
     public var panelIsOpen = false {
-        didSet {
-            guard panelIsOpen != oldValue else { return }
-            let open = panelIsOpen
-            input { [weak self] in self?.setPaused(open) }
-        }
+        didSet { if panelIsOpen != oldValue { updatePause() } }
+    }
+
+    /// Keys are paused during calibration too: the person strums along to clicks, and those strums
+    /// must not land in whatever app is behind the calibration window.
+    public var calibrationIsOpen = false {
+        didSet { if calibrationIsOpen != oldValue { updatePause() } }
+    }
+
+    private func updatePause() {
+        let pause = panelIsOpen || calibrationIsOpen
+        input { [weak self] in self?.setPaused(pause) }
+    }
+
+    /// Called on the input side, the moment a strum arrives, with its arrival time on `HostClock`.
+    /// Only a press counts, not the release. Pass nil to stop.
+    public func onStrum(_ handler: ((Double) -> Void)?) {
+        input { [weak self] in self?.strumHandler = handler }
     }
 
     private let accessibilityCheck: () -> Bool
@@ -78,6 +91,7 @@ public final class AppModel: ObservableObject {
 
     private var attached = false
     private var paused = false
+    private var strumHandler: ((Double) -> Void)?
     private var sequencer = ConnectionSequencer()
     private var tiltDetector = TiltDetector()
     private var mapper = KeyMapper()
@@ -217,7 +231,7 @@ public final class AppModel: ObservableObject {
     private func setPaused(_ paused: Bool) {
         guard paused != self.paused else { return }
         self.paused = paused
-        trace?.note("PANEL \(paused ? "open" : "closed")")
+        trace?.note("PAUSE \(paused ? "on" : "off")")
         if paused { mapper.update(nil).forEach(output.post) }
     }
 
@@ -243,6 +257,7 @@ public final class AppModel: ObservableObject {
     }
 
     private func didReceive(_ bytes: [UInt8]) {
+        let arrived = strumHandler == nil ? 0 : HostClock.now()
         guard attached, let report = InputReport.parse(bytes) else { return }
         trace?.reportArrived()
         reportCount += 1
@@ -260,6 +275,9 @@ public final class AppModel: ObservableObject {
         guard sequencer.ext == .guitar, let state = GuitarState(ext: ext) else {
             apply(nil)
             return
+        }
+        if let strumHandler, state.strumUp || state.strumDown, !(shown.guitar.strumUp || shown.guitar.strumDown) {
+            strumHandler(arrived)
         }
         let tilted = accel.map { tiltDetector.update($0) } ?? shown.tilt
         if let trace, let accel {

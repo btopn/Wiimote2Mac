@@ -279,6 +279,42 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(output.events, [KeyEvent(keyCode: 0, down: true)], "a fret still held when the panel closes starts counting again")
     }
 
+    func testNoKeysAreSentWhileCalibrating() {
+        connectGuitar()
+        model.calibrationIsOpen = true
+        transport.onReport?(guitarReport(b4: 0xbf))
+        XCTAssertEqual(output.events, [])
+    }
+
+    func testKeysStayPausedUntilBothPanelAndCalibrationClose() {
+        connectGuitar()
+        model.panelIsOpen = true
+        model.calibrationIsOpen = true
+        model.panelIsOpen = false
+        transport.onReport?(guitarReport(b5: 0xef))
+        XCTAssertEqual(output.events, [])
+        model.calibrationIsOpen = false
+        transport.onReport?(guitarReport(b5: 0xef))
+        XCTAssertEqual(output.events, [KeyEvent(keyCode: 0, down: true)])
+    }
+
+    func testStrumHandlerFiresOncePerStrumPress() {
+        connectGuitar()
+        var strums: [Double] = []
+        model.onStrum { strums.append($0) }
+        transport.onReport?(guitarReport(b4: 0xbf))     // strum down
+        transport.onReport?(guitarReport(b4: 0xbf))     // still held
+        transport.onReport?(guitarReport())             // released
+        transport.onReport?(guitarReport(b5: 0xfe))     // strum up
+        transport.onReport?(guitarReport(b5: 0xee))     // fret pressed while strum held: not a new strum
+        XCTAssertEqual(strums.count, 2)
+        XCTAssertLessThanOrEqual(strums[0], strums[1])
+        model.onStrum(nil)
+        transport.onReport?(guitarReport())
+        transport.onReport?(guitarReport(b4: 0xbf))
+        XCTAssertEqual(strums.count, 2)
+    }
+
     // MARK: Input must never wait for the UI
 
     func testKeysAreSentWithoutWaitingForTheUI() {

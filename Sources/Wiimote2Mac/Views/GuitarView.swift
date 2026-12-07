@@ -92,13 +92,8 @@ struct GuitarView: View {
             .frame(width: 288, height: 236)
 
             // Star power sits in the corner the tilted guitar leaves empty.
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    Image(systemName: "star.fill")
-                        .font(.caption)
-                        .foregroundStyle(tilt ? Color.yellow : Color.secondary.opacity(0.5))
-                    Text("Star power").font(.caption).foregroundStyle(.secondary)
-                }
+            VStack(alignment: .center, spacing: 4) {
+                Text("Star Power").font(.caption).foregroundStyle(.secondary)
                 Capsule()
                     .fill(tilt ? Color.accentColor : .clear)
                     .overlay(Capsule().stroke(Color.secondary.opacity(0.6)))

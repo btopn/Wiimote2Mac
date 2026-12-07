@@ -6,7 +6,6 @@ struct PanelView: View {
     @ObservedObject var model: AppModel
     /// Off only when rendering the panel to an image, where there is no window to watch.
     var tracksVisibility = true
-    @State private var showingBindings = false
 
     /// One size for every state. A menu-bar window that changes height between states is left with
     /// blank bands above and below its content, so each state is laid out to fill the same space.
@@ -14,22 +13,17 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if showingBindings {
-                KeyBindingsView { showingBindings = false }
+            VStack(alignment: .leading, spacing: 10) {
+                content
                 Spacer(minLength: 0)
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    content
-                    Spacer(minLength: 0)
-                }
-                // Shown only until the permission is granted, so it sits over the drawing instead of
-                // making every state taller to leave room for it.
-                .overlay(alignment: .bottom) {
-                    if !model.accessibilityGranted { accessibilityRow }
-                }
-                Divider()
-                footer
             }
+            // Shown only until the permission is granted, so it sits over the drawing instead of
+            // making every state taller to leave room for it.
+            .overlay(alignment: .bottom) {
+                if !model.accessibilityGranted { accessibilityRow }
+            }
+            Divider()
+            footer
         }
         .padding(16)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
@@ -58,13 +52,14 @@ struct PanelView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
             Circle().fill(Color.green).frame(width: 8, height: 8)
-            Text("Connected").font(.headline).lineLimit(1).layoutPriority(1)
-            Spacer()
+                .accessibilityLabel("Connected")
             if let percent = model.batteryPercent {
                 Image(systemName: percent > 60 ? "battery.100percent" : percent > 25 ? "battery.50percent" : "battery.25percent")
                     .font(.caption)
+                    .padding(.leading, 2)
                 Text("\(percent)%").font(.caption)
             }
+            Spacer()
             Button("Disconnect") { model.disconnect() }
                 .buttonStyle(PillButtonStyle(prominent: false))
                 .help("Disconnect and switch off the Wiimote to save its batteries")
@@ -104,12 +99,13 @@ struct PanelView: View {
 
     private var footer: some View {
         HStack {
-            Button("Key bindings") { showingBindings = true }
-            Spacer()
             if model.connection == .guitar {
-                Text("Keys paused while open").font(.caption2).foregroundStyle(.tertiary)
+                Button("Calibrate") { CalibrationWindow.shared.show(model: model) }
+                    .help("Measure your sound and screen delay and set Clone Hero's offsets")
                 Spacer()
+                Text("Keys paused while open").font(.caption2).foregroundStyle(.tertiary)
             }
+            Spacer()
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }
         .buttonStyle(.plain)
