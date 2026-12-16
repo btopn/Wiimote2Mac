@@ -87,6 +87,20 @@ the resting value differs a lot between people (about 96 to 121 on the Y axis he
 normal position read as "raised" the whole time. The detector keeps a slow-moving picture of the
 normal position and fires when the axis moves about 10 counts away from it.
 
+## Calibration
+
+Clone Hero's audio offset plays the music earlier to make up for the sound device; its video offset moves
+the hit window to where strums actually arrive.
+
+The first version strummed to clicks alone, then to silent notes alone, and subtracted. That was wrong:
+people strum ahead of the beat, by different amounts for sound and for sight, and the difference went
+straight into the audio offset. Now the audio offset starts from the delay Core Audio reports (device
+plus stream latency, about 16 ms on MacBook Pro speakers; Clone Hero's own audio library reports 17) and
+is adjusted by ear. Strums only set the video offset, and are made to notes and clicks together.
+
+Offsets are stored per output device. Clone Hero reads `settings.ini` when it opens and writes it when
+it quits, so they can only be swapped while it's closed.
+
 ## The limit that remains
 
 Even with everything above, input pauses for 35–50 ms about three times a second. That is macOS's own

@@ -39,6 +39,7 @@ struct Wiimote2MacApp: App {
 
     init() {
         PreviewRenderer.runIfRequested()
+        OffsetKeeper.shared.start()
     }
 
     var body: some Scene {

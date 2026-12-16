@@ -17,9 +17,9 @@ struct CalibrationView: View {
             Group {
                 switch session.phase {
                 case .intro: intro
-                case .listening: listening
-                case .readyToWatch: readyToWatch
-                case .watching: watching
+                case .liningUp: liningUp
+                case .readyToPlay: readyToPlay
+                case .playing: playing
                 case .results: results
                 }
             }
@@ -33,9 +33,9 @@ struct CalibrationView: View {
 
     private var stepper: some View {
         HStack(spacing: 8) {
-            step(1, "Listen", done: session.audio != nil, active: [.intro, .listening].contains(session.phase))
+            step(1, "Sound", done: [.readyToPlay, .playing, .results].contains(session.phase), active: [.intro, .liningUp].contains(session.phase))
             line
-            step(2, "Watch", done: session.video != nil, active: [.readyToWatch, .watching].contains(session.phase))
+            step(2, "Play", done: session.phase == .results, active: [.readyToPlay, .playing].contains(session.phase))
             line
             step(3, "Apply", done: session.applied, active: session.phase == .results)
         }
@@ -65,52 +65,63 @@ struct CalibrationView: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Dial in Clone Hero's timing").font(.title3.weight(.semibold))
-            Text("Two short tests, about 15 seconds each. Hold the guitar the way you play and use the headphones or speakers you play with.")
+            Text("Takes about a minute. Hold the guitar the way you play, and run this once for each speaker or headphones you use. Wiimote2Mac remembers them and switches for you.")
                 .fixedSize(horizontal: false, vertical: true)
-            instruction("speaker.wave.2.fill", "First, listen", "You'll hear 4 low clicks, then 16 high ones. Strum on every high click, right on the beat.")
+            instruction("speaker.wave.2.fill", session.output.map { "Playing through \($0.name)" } ?? "No sound output found",
+                        "First you'll check that clicks and notes line up. No strumming yet.")
             Spacer()
-            footer(primary: "Start listening test", action: session.startListening)
+            footer(primary: "Start", action: session.startLiningUp)
         }
     }
 
-    private var listening: some View {
-        VStack(spacing: 18) {
-            Spacer()
-            Image(systemName: "speaker.wave.3.fill")
-                .font(.system(size: 54))
-                .foregroundStyle(Color.accentColor)
-            Text("Strum on every click").font(.title2.weight(.semibold))
-            Text("Close your eyes if it helps. Go by sound only.")
-                .foregroundStyle(.secondary)
-            strumCounter
-            Spacer()
-            HStack { Spacer(); cancelButton }
+    private var liningUp: some View {
+        HStack(alignment: .top, spacing: 18) {
+            NoteLane(start: session.start.date, interval: CalibrationSession.interval, countIn: 0, count: nil,
+                     frozenAt: session.previewNoteTime)
+                .frame(width: 150)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Do they line up?").font(.title3.weight(.semibold))
+                Text("You should hear each click just as a note fills the white slot.")
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
+                    Button { session.nudgeSound(5) } label: { Text("Click sounds late").frame(maxWidth: .infinity) }
+                    Button { session.nudgeSound(-5) } label: { Text("Click sounds early").frame(maxWidth: .infinity) }
+                }
+                .buttonStyle(PillButtonStyle(prominent: false))
+                Text("Sound delay: \(session.soundDelay) ms").font(.callout.monospacedDigit().weight(.medium))
+                Text("Started from \(session.soundDelaySource). If you can't hear a difference, leave it.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                HStack {
+                    cancelButton
+                    Spacer()
+                    Button("They line up", action: session.finishLiningUp).buttonStyle(PillButtonStyle(prominent: true))
+                }
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: Step 2
 
-    private var readyToWatch: some View {
+    private var readyToPlay: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let audio = session.audio {
-                Label("Listening test done (±\(Int(audio.spreadMs.rounded())) ms)", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-            }
-            instruction("eye.fill", "Now, watch", "Notes will scroll down with no sound. Strum when each one sits right inside the white slot, like hitting a note in Clone Hero. The first 4 grey ones are a warm-up.")
+            instruction("guitars.fill", "Now, play along", "Same notes and clicks. Strum each note the way you would in Clone Hero. The first \(CalibrationSession.countIn) grey ones are a warm-up, then \(CalibrationSession.measuredBeats) count.")
             Spacer()
-            footer(primary: "Start watching test", action: session.startWatching)
+            footer(primary: "Start playing", action: session.startPlaying)
         }
     }
 
-    private var watching: some View {
+    private var playing: some View {
         VStack(spacing: 10) {
-            NoteLane(start: session.watchStart.date, times: session.watchNoteTimes, countIn: CalibrationSession.countIn,
-                     frozenAt: session.previewNoteTime)
+            NoteLane(start: session.start.date, interval: CalibrationSession.interval, countIn: CalibrationSession.countIn,
+                     count: CalibrationSession.countIn + CalibrationSession.measuredBeats, frozenAt: session.previewNoteTime)
                 .frame(width: 200)
                 .frame(maxHeight: .infinity)
             HStack {
-                strumCounter
+                Text("Strums: \(session.strumCount)")
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(.secondary)
                 Spacer()
                 cancelButton
             }
@@ -122,13 +133,13 @@ struct CalibrationView: View {
 
     private var results: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Your offsets").font(.title3.weight(.semibold))
+            Text(session.output.map { "Your offsets for \($0.name)" } ?? "Your offsets").font(.title3.weight(.semibold))
             offsetRow("Audio offset", value: $session.audioOffset, current: session.current?.audio,
-                      detail: "Sound arrives \(ms(session.audio?.lagMs)) after it plays, including the guitar")
+                      detail: "How long sound takes to reach you")
             offsetRow("Video offset", value: $session.videoOffset, current: session.current?.video,
-                      detail: "Notes register \(ms(session.video?.lagMs)) after they touch the line")
-            if let a = session.audio, let v = session.video, !(a.isSteady && v.isSteady) {
-                Label("Your strums were spread out (±\(Int(max(a.spreadMs, v.spreadMs).rounded())) ms), so these numbers are rough. Try again for a better result.",
+                      detail: strumDetail)
+            if let m = session.measurement, !m.isSteady {
+                Label("Your strums were spread out, so the video offset could be \(Int(m.uncertaintyMs.rounded())) ms or more off. Start over for a better result.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.orange)
@@ -195,12 +206,6 @@ struct CalibrationView: View {
 
     // MARK: Pieces
 
-    private var strumCounter: some View {
-        Text("Strums: \(session.strumCount)")
-            .font(.callout.monospacedDigit())
-            .foregroundStyle(.secondary)
-    }
-
     private var cancelButton: some View {
         Button("Cancel", action: session.restart).buttonStyle(PillButtonStyle(prominent: false))
     }
@@ -235,9 +240,11 @@ struct CalibrationView: View {
         }
     }
 
-    private func ms(_ value: Double?) -> String {
-        guard let value else { return "–" }
-        return "\(Int(value.rounded())) ms"
+    private var strumDetail: String {
+        guard let m = session.measurement else { return "" }
+        let ms = Int(m.lagMs.rounded())
+        let when = ms == 0 ? "right on the line" : "\(abs(ms)) ms \(ms > 0 ? "after" : "before") the line"
+        return "Your strums registered \(when), give or take \(max(1, Int(m.uncertaintyMs.rounded()))) ms"
     }
 }
 
@@ -245,8 +252,10 @@ struct CalibrationView: View {
 /// from the frame's time, so a slow frame never shifts when a note reaches the line.
 struct NoteLane: View {
     let start: Date
-    let times: [Double]
+    let interval: Double
     let countIn: Int
+    /// nil keeps the notes coming.
+    let count: Int?
     /// Fixed time for rendering a still preview.
     var frozenAt: Double?
 
@@ -264,9 +273,11 @@ struct NoteLane: View {
                 let target = CGRect(x: size.width / 2 - 38, y: strikeY - 14, width: 76, height: 28)
                 gc.fill(Path(roundedRect: target, cornerRadius: 14), with: .color(Color(white: 0.12)))
                 gc.stroke(Path(roundedRect: target, cornerRadius: 14), with: .color(.white.opacity(0.9)), lineWidth: 3)
-                for (index, time) in times.enumerated() {
-                    let y = strikeY - (time - now) * Self.speed
-                    guard y > -30, y < size.height + 30 else { continue }
+                // Only the notes on screen: from just past the slot to just above the top.
+                let first = max(0, Int(((now - 80 / Self.speed) / interval).rounded(.up)))
+                let last = min((count ?? .max) - 1, Int(((now + (strikeY + 30) / Self.speed) / interval).rounded(.down)))
+                for index in first..<max(first, last + 1) {
+                    let y = strikeY - (Double(index) * interval - now) * Self.speed
                     let rect = CGRect(x: size.width / 2 - 34, y: y - 10, width: 68, height: 20)
                     let warmUp = index < countIn
                     gc.fill(Path(roundedRect: rect, cornerRadius: 10),

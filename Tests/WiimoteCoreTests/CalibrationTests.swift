@@ -47,11 +47,32 @@ final class CalibrationTests: XCTestCase {
         XCTAssertFalse(m.isSteady)
     }
 
-    func testCloneHeroOffsets() {
-        // Sound 180 ms late, screen and guitar 25 ms late together.
-        let o = Calibration.cloneHeroOffsets(audioLagMs: 205.4, videoLagMs: 25.2)
-        XCTAssertEqual(o.audio, 180)
-        XCTAssertEqual(o.video, 25)
+    func testMoreStrumsMakeTheAverageMoreCertain() {
+        let few = CalibrationMeasurement(lagMs: 0, spreadMs: 33, hits: 9, beats: 24)
+        let many = CalibrationMeasurement(lagMs: 0, spreadMs: 33, hits: 24, beats: 24)
+        XCTAssertEqual(few.uncertaintyMs, 11, accuracy: 0.01)
+        XCTAssertFalse(few.isSteady)
+        XCTAssertTrue(many.isSteady)
+    }
+
+    // MARK: Clicks
+
+    func testClicksSoundOnlyOnTheBeat() {
+        let clicks = ClickPattern(interval: 0.6, countIn: 4, beats: 8)
+        func loudest(_ from: Double, _ to: Double) -> Float {
+            stride(from: from, to: to, by: 1.0 / 44100).map { abs(clicks.sample(at: $0)) }.max() ?? 0
+        }
+        XCTAssertEqual(loudest(-0.5, -0.0001), 0)          // nothing before the first beat
+        XCTAssertGreaterThan(loudest(0, 0.005), 0.4)
+        XCTAssertEqual(loudest(0.05, 0.59), 0)
+        XCTAssertGreaterThan(loudest(4.2, 4.205), 0.4)     // the last beat
+        XCTAssertEqual(loudest(4.79, 6), 0)                // and then it stops
+    }
+
+    func testEndlessClicksKeepGoing() {
+        let clicks = ClickPattern(interval: 0.6, countIn: 0, beats: nil)
+        let peak = stride(from: 600.0, to: 600.005, by: 1.0 / 44100).map { abs(clicks.sample(at: $0)) }.max()!
+        XCTAssertGreaterThan(peak, 0.4)
     }
 
     // MARK: settings.ini

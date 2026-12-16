@@ -87,22 +87,23 @@ Next time you play, press the sync button and click **Pair** again. It reconnect
 ### Get the timing right
 
 If the music and the notes don't quite line up, click the Wiimote2Mac icon and choose **Calibrate**.
-It takes about 30 seconds:
+It takes about a minute:
 
-1. **Listen.** Strum along to some clicks.
-2. **Watch.** Strum as silent notes land in a slot on screen.
-3. **Apply.** Wiimote2Mac works out Clone Hero's audio and video offsets from how your strums
-   actually arrived, and writes them into Clone Hero's settings. If Clone Hero is open it quits it
-   first, because Clone Hero saves over its settings when it closes. Your old settings are kept
-   next to them as `settings.ini.before-calibration`.
+1. **Sound.** Notes scroll past with a click on each. Nudge the sound if the two don't line up.
+2. **Play.** Strum along, the way you would in Clone Hero.
+3. **Apply.** Wiimote2Mac writes the audio and video offsets into Clone Hero's settings. If Clone Hero
+   is open it quits it first, because Clone Hero saves over its settings when it closes. Your old
+   settings are kept next to them as `settings.ini.before-calibration`.
 
-Use the speakers or headphones you play with, since each has its own delay. You can nudge either
-number by a millisecond before applying.
+Every speaker and pair of headphones has its own delay (Bluetooth ones are often over 100 ms behind), so
+calibrate once for each one you use. Wiimote2Mac remembers them all and sets the right one when you
+switch. If you switch while Clone Hero is open, the Wiimote2Mac panel offers to restart it, since it only
+reads its settings when it opens.
 
 <p align="center">
   <img src="docs/images/calibration-intro.png" alt="Calibration: introduction" width="200">
-  <img src="docs/images/calibration-listening.png" alt="Calibration: strum on every click" width="200">
-  <img src="docs/images/calibration-watching.png" alt="Calibration: strum as each note lands in the slot" width="200">
+  <img src="docs/images/calibration-lining-up.png" alt="Calibration: check that clicks and notes line up" width="200">
+  <img src="docs/images/calibration-playing.png" alt="Calibration: strum each note as it lands in the slot" width="200">
   <img src="docs/images/calibration-results.png" alt="Calibration: the measured offsets, ready to apply" width="200">
 </p>
 

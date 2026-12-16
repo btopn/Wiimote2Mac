@@ -1,82 +1,87 @@
-import AVFoundation
 import AppKit
+import Combine
 import WiimoteCore
 import WiimoteSystem
 
-/// Runs the two calibration tests and works out Clone Hero's offsets from them.
+/// Works out Clone Hero's offsets for the speaker or headphones in use.
 ///
-/// 1. **Listen**: clicks play on a steady beat and the person strums on each one. How late the
-///    strums land is the sound's delay plus the guitar's.
-/// 2. **Watch**: silent notes scroll down to a line and the person strums as each one crosses.
-///    How late those land is the screen's delay plus the guitar's.
+/// 1. **Sound**: notes scroll to a line with a click on each. The click is played early by the delay
+///    the sound device reports, and the person nudges it if the two don't line up. That is the
+///    audio offset.
+/// 2. **Play**: the same notes and clicks, and the person strums along. How late the strums land is
+///    the video offset, which moves Clone Hero's hit window to where this person's strums arrive.
 ///
-/// Both are timed on the same clock as the guitar's input, at the moment each strum reaches this
-/// app, which is the same moment its key press is sent to Clone Hero.
+/// Strumming to clicks alone and to silent notes alone, then subtracting, doesn't work: people strum
+/// tens of milliseconds ahead of the beat, by different amounts for sound and for sight, and the
+/// difference ends up in the audio offset. Here strums only ever set the hit window, and they are
+/// made to sound and notes together, as in the game.
+///
+/// Strums are timed on the same clock as the clicks, at the moment each one reaches this app, which
+/// is the same moment its key press is sent to Clone Hero.
 @MainActor
 final class CalibrationSession: ObservableObject {
     enum Phase: Equatable {
-        case intro, listening, readyToWatch, watching, results
+        case intro, liningUp, readyToPlay, playing, results
     }
 
     @Published private(set) var phase: Phase = .intro
     @Published private(set) var strumCount = 0
     @Published private(set) var problem: String?
-    @Published private(set) var audio: CalibrationMeasurement?
-    @Published private(set) var video: CalibrationMeasurement?
-    /// Editable after the tests; changing one after applying means it needs applying again.
+    /// The output being calibrated.
+    @Published private(set) var output: AudioOutput?
+    /// How much earlier than its note each click is played, in milliseconds.
+    @Published private(set) var soundDelay = 0
+    @Published private(set) var soundDelaySource = ""
+    @Published private(set) var measurement: CalibrationMeasurement?
+    /// Editable after the test; changing one after applying means it needs applying again.
     @Published var audioOffset = 0 { didSet { applied = false } }
     @Published var videoOffset = 0 { didSet { applied = false } }
-    @Published private(set) var current: (audio: Int, video: Int)?
-    @Published private(set) var cloneHeroRunning = CloneHeroConfig.isRunning
+    @Published private(set) var current: Offsets?
+    @Published private(set) var cloneHeroRunning = false
     @Published private(set) var applied = false
     @Published private(set) var quittingCloneHero = false
     @Published private(set) var applyError: String?
 
-    static let bpm = 100.0
+    static let interval = 0.6           // 100 beats a minute
     static let countIn = 4
-    static let measuredBeats = 16
-    static var interval: Double { 60 / bpm }
+    static let measuredBeats = 24
+    /// Time for the first notes to scroll in. Also the longest sound delay there is room for.
+    private static let leadIn = 1.5
 
-    /// For previews: draw the watch test frozen at this many seconds in.
+    /// For previews: draw the notes frozen at this many seconds in.
     private(set) var previewNoteTime: Double?
 
-    /// When the watch test started, on both clocks: the drawing works in `Date`, strums in `HostClock`.
-    private(set) var watchStart: (date: Date, host: Double) = (Date(), 0)
+    /// When the first note reaches the line, on both clocks: the drawing works in `Date`, strums and
+    /// sound in `HostClock`.
+    private(set) var start: (date: Date, host: Double) = (Date(), 0)
 
     private let model: AppModel
-    private var beats: [Double] = []
     private var strums: [Double] = []
-    private var engine: AVAudioEngine?
+    private var player: ClickPlayer?
     private var finish: DispatchWorkItem?
-    private var observers: [NSObjectProtocol] = []
+    private var subscriptions: Set<AnyCancellable> = []
 
     init(model: AppModel) {
         self.model = model
+        output = OffsetKeeper.shared.output
         current = CloneHeroConfig.currentOffsets()
-        let center = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.cloneHeroRunning = CloneHeroConfig.isRunning }
-            })
-        }
+        OffsetKeeper.shared.$cloneHeroRunning.sink { [weak self] in self?.cloneHeroRunning = $0 }.store(in: &subscriptions)
+        OffsetKeeper.shared.$output.dropFirst().sink { [weak self] in self?.outputChanged(to: $0) }.store(in: &subscriptions)
     }
 
     /// For rendering previews of each screen without hardware.
-    init(model: AppModel, previewPhase: Phase, audio: CalibrationMeasurement? = nil, video: CalibrationMeasurement? = nil) {
+    init(model: AppModel, previewPhase: Phase) {
         self.model = model
         phase = previewPhase
-        previewNoteTime = 2.33         // a green note just about to land in the slot
-        cloneHeroRunning = false
-        self.audio = audio
-        self.video = video
-        current = (170, 0)
-        if let audio, let video {
-            (audioOffset, videoOffset) = Calibration.cloneHeroOffsets(audioLagMs: audio.lagMs, videoLagMs: video.lagMs)
-        }
-    }
-
-    deinit {
-        observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        previewNoteTime = 2.33         // a note just about to land in the slot
+        output = AudioOutput(uid: "preview", name: "MacBook Pro Speakers", latencyMs: 16)
+        soundDelay = 16
+        soundDelaySource = "what your Mac reports"
+        current = Offsets(audio: 170, video: 0)
+        strumCount = 3
+        measurement = CalibrationMeasurement(lagMs: 11.7, spreadMs: 16.8, hits: 23, beats: 24)
+        audioOffset = 16
+        videoOffset = 12
     }
 
     // MARK: Lifecycle
@@ -96,172 +101,136 @@ final class CalibrationSession: ObservableObject {
 
     func restart() {
         stopRun()
-        audio = nil
-        video = nil
+        measurement = nil
         problem = nil
         applied = false
         applyError = nil
+        output = OffsetKeeper.shared.output
         current = CloneHeroConfig.currentOffsets()
         phase = .intro
     }
 
-    // MARK: The two tests
+    private func outputChanged(to new: AudioOutput?) {
+        guard new?.uid != output?.uid else { return }
+        // Finished results still belong to the output they were measured on.
+        guard phase != .results else { return }
+        let midway = phase != .intro
+        stopRun()
+        output = new
+        phase = .intro
+        problem = midway ? "Sound switched to \(new?.name ?? "another output"), so this needs starting again." : nil
+    }
 
-    func startListening() {
-        problem = nil
-        do {
-            let start = try playClicks()
-            beginRun(start: start, phase: .listening)
-        } catch {
-            problem = "Couldn't play sound: \(error.localizedDescription)"
+    // MARK: Step 1, sound
+
+    func startLiningUp() {
+        guard let output else { problem = "No sound output found."; return }
+        if let saved = OffsetKeeper.shared.saved(for: output) {
+            soundDelay = saved.audio
+            soundDelaySource = "last time"
+        } else {
+            soundDelay = Int(output.latencyMs.rounded())
+            soundDelaySource = "what your Mac reports"
         }
+        begin(.liningUp, pattern: ClickPattern(interval: Self.interval, countIn: 0, beats: nil))
     }
 
-    func startWatching() {
-        problem = nil
-        let start = HostClock.now() + 1.5         // a moment for the first notes to scroll in
-        watchStart = (Date().addingTimeInterval(start - HostClock.now()), start)
-        beginRun(start: start, phase: .watching)
+    func nudgeSound(_ ms: Int) {
+        soundDelay = min(max(soundDelay + ms, -500), 1000)
+        player?.setAdvance(Double(soundDelay) / 1000)
     }
 
-    /// Note times for the drawing, in seconds after `watchStart`. The first `countIn` are warm-up.
-    var watchNoteTimes: [Double] {
-        (0..<(Self.countIn + Self.measuredBeats)).map { Double($0) * Self.interval }
+    func finishLiningUp() {
+        stopRun()
+        phase = .readyToPlay
     }
 
-    private func beginRun(start: Double, phase: Phase) {
+    // MARK: Step 2, play
+
+    func startPlaying() {
+        let total = Self.countIn + Self.measuredBeats
+        guard begin(.playing, pattern: ClickPattern(interval: Self.interval, countIn: Self.countIn, beats: total)) else { return }
         strums = []
         strumCount = 0
-        beats = (Self.countIn..<(Self.countIn + Self.measuredBeats)).map { start + Double($0) * Self.interval }
-        self.phase = phase
-        let end = beats.last! + Self.interval
-        let work = DispatchWorkItem { [weak self] in self?.endRun() }
+        let end = start.host + Double(total) * Self.interval
+        let work = DispatchWorkItem { [weak self] in self?.endPlaying() }
         finish = work
         DispatchQueue.main.asyncAfter(deadline: .now() + (end - HostClock.now()), execute: work)
     }
 
     private func strumArrived(at time: Double) {
-        guard phase == .listening || phase == .watching else { return }
+        guard phase == .playing else { return }
         strums.append(time)
         strumCount += 1
     }
 
-    private func endRun() {
-        let running = phase
+    private func endPlaying() {
         stopRun()
-        let measurement = Calibration.measure(beats: beats, strums: strums)
-        guard let measurement else {
+        let beats = (Self.countIn..<(Self.countIn + Self.measuredBeats)).map { start.host + Double($0) * Self.interval }
+        guard let result = Calibration.measure(beats: beats, strums: strums) else {
             problem = strums.isEmpty
                 ? "No strums came through. Check the guitar is connected, then try again."
-                : "Only caught \(strums.count) strums. Strum once on every \(running == .listening ? "click" : "note") and try again."
-            phase = running == .listening ? .intro : .readyToWatch
+                : "Too few strums landed near a note. Strum once on every note and try again."
+            phase = .readyToPlay
             return
         }
-        if running == .listening {
-            audio = measurement
-            phase = .readyToWatch
-        } else {
-            video = measurement
-            if let audio {
-                (audioOffset, videoOffset) = Calibration.cloneHeroOffsets(audioLagMs: audio.lagMs, videoLagMs: measurement.lagMs)
-            }
-            current = CloneHeroConfig.currentOffsets()
-            phase = .results
+        measurement = result
+        audioOffset = soundDelay
+        videoOffset = Int(result.lagMs.rounded())
+        current = CloneHeroConfig.currentOffsets()
+        phase = .results
+    }
+
+    // MARK: Notes and clicks
+
+    @discardableResult
+    private func begin(_ phase: Phase, pattern: ClickPattern) -> Bool {
+        stopRun()
+        problem = nil
+        let host = HostClock.now() + Self.leadIn
+        do {
+            player = try ClickPlayer(pattern: pattern, start: host, advance: Double(soundDelay) / 1000)
+        } catch {
+            problem = "Couldn't play sound: \(error.localizedDescription)"
+            return false
         }
+        start = (Date().addingTimeInterval(host - HostClock.now()), host)
+        self.phase = phase
+        return true
     }
 
     private func stopRun() {
         finish?.cancel()
         finish = nil
-        engine?.stop()
-        engine = nil
-        if phase == .listening { phase = .intro }
-        if phase == .watching { phase = .readyToWatch }
-    }
-
-    // MARK: Sound
-
-    /// Renders every click of the run into one buffer and starts it at a known host time, so each
-    /// click's time is exact rather than depending on when a timer happens to fire.
-    /// Returns when the first click plays, on `HostClock`.
-    private func playClicks() throws -> Double {
-        let engine = AVAudioEngine()
-        let player = AVAudioPlayerNode()
-        let rate = engine.outputNode.outputFormat(forBus: 0).sampleRate
-        guard rate > 0, let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1) else {
-            throw CocoaError(.featureUnsupported)
-        }
-        let total = Self.countIn + Self.measuredBeats
-        let frames = AVAudioFrameCount((Double(total) * Self.interval + 0.5) * rate)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else {
-            throw CocoaError(.featureUnsupported)
-        }
-        buffer.frameLength = frames
-        let samples = buffer.floatChannelData![0]
-        samples.initialize(repeating: 0, count: Int(frames))
-        let clickFrames = Int(0.04 * rate)
-        for beat in 0..<total {
-            let first = Int(Double(beat) * Self.interval * rate)
-            // Count-in clicks are lower, so it's clear when the ones that count begin.
-            let pitch = beat < Self.countIn ? 1100.0 : 1760.0
-            for n in 0..<clickFrames where first + n < Int(frames) {
-                let t = Double(n) / rate
-                samples[first + n] = Float(sin(2 * .pi * pitch * t) * exp(-t / 0.008) * 0.8)
-            }
-        }
-
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: format)
-        try engine.start()
-        player.scheduleBuffer(buffer, at: nil)
-        let start = HostClock.now() + 0.4
-        player.play(at: AVAudioTime(hostTime: HostClock.hostTime(fromSeconds: start)))
-        self.engine = engine
-        return start
+        player?.stop()
+        player = nil
     }
 
     // MARK: Results
 
-    /// Writes the offsets. Clone Hero rewrites its settings file when it quits, so if it's open it is
-    /// asked to quit first and the file is written once it has gone.
+    /// Writes the offsets and remembers them for this output. Clone Hero rewrites its settings file
+    /// when it quits, so if it's open it is asked to quit first.
     func apply() {
         applyError = nil
-        guard CloneHeroConfig.isRunning else { return write() }
-        quittingCloneHero = true
-        NSRunningApplication.runningApplications(withBundleIdentifier: CloneHeroConfig.bundleID).forEach { $0.terminate() }
-        waitForCloneHeroToQuit(deadline: Date().addingTimeInterval(10))
-    }
-
-    func openCloneHero() {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: CloneHeroConfig.bundleID) else { return }
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-    }
-
-    private func waitForCloneHeroToQuit(deadline: Date) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-            guard let self else { return }
-            if !CloneHeroConfig.isRunning {
-                // A moment more, in case its last settings write is still landing.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                    self?.quittingCloneHero = false
-                    self?.write()
-                }
-            } else if Date() < deadline {
-                self.waitForCloneHeroToQuit(deadline: deadline)
-            } else {
-                self.quittingCloneHero = false
-                self.applyError = "Clone Hero didn't quit. Quit it yourself, then click Apply again."
+        quittingCloneHero = CloneHeroConfig.isRunning
+        Task {
+            let closed = await CloneHeroConfig.quit()
+            quittingCloneHero = false
+            guard closed else {
+                applyError = "Clone Hero didn't quit. Quit it yourself, then click Apply again."
+                return
+            }
+            let offsets = Offsets(audio: audioOffset, video: videoOffset)
+            do {
+                try CloneHeroConfig.write(offsets, backup: true)
+                current = offsets
+                applied = true
+                if let output { OffsetKeeper.shared.save(offsets, for: output) }
+            } catch {
+                applyError = error.localizedDescription
             }
         }
     }
 
-    private func write() {
-        do {
-            try CloneHeroConfig.apply(audio: audioOffset, video: videoOffset)
-            current = CloneHeroConfig.currentOffsets()
-            applied = true
-        } catch {
-            applyError = error.localizedDescription
-        }
-    }
+    func openCloneHero() { CloneHeroConfig.open() }
 }

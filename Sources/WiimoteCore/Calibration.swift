@@ -18,8 +18,12 @@ public struct CalibrationMeasurement: Equatable, Sendable {
         self.beats = beats
     }
 
-    /// Steady enough to trust. Strums scattered further than this are mostly guessing.
-    public var isSteady: Bool { spreadMs <= 30 }
+    /// How far off the average could reasonably be (its standard error), in milliseconds. More
+    /// strums or steadier ones make this smaller.
+    public var uncertaintyMs: Double { hits > 0 ? spreadMs / Double(hits).squareRoot() : .infinity }
+
+    /// Steady enough to trust the average to within a few milliseconds.
+    public var isSteady: Bool { uncertaintyMs <= 8 }
 }
 
 public enum Calibration {
@@ -69,18 +73,6 @@ public enum Calibration {
         let variance = kept.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(kept.count)
         return CalibrationMeasurement(lagMs: mean * 1000, spreadMs: variance.squareRoot() * 1000,
                                       hits: kept.count, beats: beats.count)
-    }
-
-    /// Turns the two measurements into Clone Hero's two offsets.
-    ///
-    /// - Clone Hero's **video offset** moves the hit window to make up for the screen and the
-    ///   guitar being late. That is exactly the visual measurement: how late strums land after a
-    ///   note visibly crosses the line.
-    /// - Its **audio offset** moves the audio relative to the notes. The audio measurement is
-    ///   sound lag plus the same guitar lag, so the guitar lag (already covered by the video offset)
-    ///   is taken back out by subtracting the visual measurement.
-    public static func cloneHeroOffsets(audioLagMs: Double, videoLagMs: Double) -> (audio: Int, video: Int) {
-        (audio: Int((audioLagMs - videoLagMs).rounded()), video: Int(videoLagMs.rounded()))
     }
 
     private static func median(_ values: [Double]) -> Double {

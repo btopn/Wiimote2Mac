@@ -4,6 +4,7 @@ import WiimoteSystem
 
 struct PanelView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject private var offsets = OffsetKeeper.shared
     /// Off only when rendering the panel to an image, where there is no window to watch.
     var tracksVisibility = true
 
@@ -20,7 +21,7 @@ struct PanelView: View {
             // Shown only until the permission is granted, so it sits over the drawing instead of
             // making every state taller to leave room for it.
             .overlay(alignment: .bottom) {
-                if !model.accessibilityGranted { accessibilityRow }
+                if !model.accessibilityGranted { accessibilityRow } else if tracksVisibility { offsetsRow }
             }
             Divider()
             footer
@@ -28,7 +29,14 @@ struct PanelView: View {
         .padding(16)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
         .onAppear { model.refreshAccessibility() }
-        .background { if tracksVisibility { PanelVisibilityReader { model.panelIsOpen = $0 } } }
+        .background {
+            if tracksVisibility {
+                PanelVisibilityReader { visible in
+                    model.panelIsOpen = visible
+                    if visible { offsets.refresh() }
+                }
+            }
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -78,19 +86,42 @@ struct PanelView: View {
     }
 
     private var accessibilityRow: some View {
+        notice("Allow Wiimote2Mac to send key presses", button: "Open settings") {
+            model.requestAccessibility()
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
+
+    /// Shown when Clone Hero's timing is for a different speaker or headphones than the ones in use.
+    @ViewBuilder private var offsetsRow: some View {
+        let name = offsets.output?.name ?? "this output"
+        switch offsets.advice {
+        case .none:
+            EmptyView()
+        case .switchTo:
+            notice("Clone Hero's timing isn't set for \(name)",
+                   button: offsets.switching ? "Switching…" : offsets.cloneHeroRunning ? "Restart game" : "Switch",
+                   action: offsets.switchNow)
+                .disabled(offsets.switching)
+        case .notCalibrated:
+            if model.connection == .guitar {
+                notice("\(name) isn't calibrated yet", button: "Calibrate") { CalibrationWindow.shared.show(model: model) }
+            }
+        }
+    }
+
+    private func notice(_ text: String, button: String, action: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
-            Text("Allow Wiimote2Mac to send key presses")
+            Text(text)
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
-            Button("Open settings") {
-                model.requestAccessibility()
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                    NSWorkspace.shared.open(url)
-                }
-            }
-            .buttonStyle(PillButtonStyle(prominent: false))
+            Button(button, action: action)
+                .buttonStyle(PillButtonStyle(prominent: false))
+                .fixedSize()
         }
         .padding(8)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))

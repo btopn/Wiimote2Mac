@@ -61,13 +61,10 @@ enum PreviewRenderer {
         let calModel = AppModel(transport: calTransport, output: PreviewOutput(), accessibilityCheck: { true })
         calTransport.onAttach?(); calTransport.onReport?(status); calTransport.onReport?(ack)
         calTransport.onReport?(ack); calTransport.onReport?(guitarID)
-        let heard = CalibrationMeasurement(lagMs: 196.4, spreadMs: 9.1, hits: 16, beats: 16)
-        let seen = CalibrationMeasurement(lagMs: 31.7, spreadMs: 11.8, hits: 15, beats: 16)
         let calibrationScreens: [(String, CalibrationSession.Phase)] =
-            [("intro", .intro), ("listening", .listening), ("ready-to-watch", .readyToWatch), ("watching", .watching), ("results", .results)]
+            [("intro", .intro), ("lining-up", .liningUp), ("ready-to-play", .readyToPlay), ("playing", .playing), ("results", .results)]
         for (name, phase) in calibrationScreens {
-            let session = CalibrationSession(model: calModel, previewPhase: phase, audio: phase == .intro ? nil : heard,
-                                             video: phase == .results ? seen : nil)
+            let session = CalibrationSession(model: calModel, previewPhase: phase)
             for (scheme, suffix, background) in schemes {
                 write("calibration-\(name)-\(suffix)", CalibrationView(session: session, status: calModel.status)
                     .background(background).environment(\.colorScheme, scheme))
