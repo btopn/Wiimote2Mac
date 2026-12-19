@@ -388,4 +388,39 @@ final class AppModelTests: XCTestCase {
         feedSeconds(20, reportsPerSecond: 27)
         XCTAssertEqual(pairing.scrubCalls, 2)
     }
+
+    // MARK: Slow-connection warning
+
+    func testASlowGuitarLinkIsFlaggedOnceItLasts() {
+        connectGuitar()
+        feedSeconds(3, reportsPerSecond: 17)
+        XCTAssertFalse(model.linkIsSlow, "a few slow seconds can happen")
+        feedSeconds(1, reportsPerSecond: 17)
+        XCTAssertTrue(model.linkIsSlow)
+    }
+
+    func testANormalLinkIsNeverFlagged() {
+        connectGuitar()
+        feedSeconds(20, reportsPerSecond: 85)
+        XCTAssertFalse(model.linkIsSlow)
+    }
+
+    func testTheSlowFlagClearsOnlyOnceTheLinkStaysHealthy() {
+        connectGuitar()
+        feedSeconds(5, reportsPerSecond: 17)
+        feedSeconds(2, reportsPerSecond: 85)
+        feedSeconds(1, reportsPerSecond: 17)
+        feedSeconds(2, reportsPerSecond: 85)
+        XCTAssertTrue(model.linkIsSlow, "the warning must not flicker")
+        feedSeconds(1, reportsPerSecond: 85)
+        XCTAssertFalse(model.linkIsSlow)
+    }
+
+    func testTheSlowFlagClearsWhenTheWiimoteLeaves() {
+        connectGuitar()
+        feedSeconds(5, reportsPerSecond: 17)
+        transport.onDetach?()
+        model.tick()
+        XCTAssertFalse(model.linkIsSlow)
+    }
 }

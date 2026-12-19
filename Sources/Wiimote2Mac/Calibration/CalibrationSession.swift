@@ -175,7 +175,7 @@ final class CalibrationSession: ObservableObject {
         stopRun()
         // Checked first: a slow link also makes strums go missing, and this says why.
         guard Calibration.linkWasHealthy(reportsPerSecond: reportRates, minimum: AppModel.slowReportRate) else {
-            problem = "The guitar's Bluetooth connection is running slow, so strums are arriving late and can't be timed. Disconnect the Wiimote, connect it again, then retry."
+            problem = "The guitar's Bluetooth connection is running slow, so strums are arriving late and can't be timed. Put your Mac on 5 GHz Wi-Fi or turn Wi-Fi off, then retry."
             phase = .readyToPlay
             return
         }

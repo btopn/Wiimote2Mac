@@ -21,7 +21,9 @@ struct PanelView: View {
             // Shown only until the permission is granted, so it sits over the drawing instead of
             // making every state taller to leave room for it.
             .overlay(alignment: .bottom) {
-                if !model.accessibilityGranted { accessibilityRow } else if tracksVisibility { offsetsRow }
+                if !model.accessibilityGranted { accessibilityRow }
+                else if model.linkIsSlow { slowLinkRow }
+                else if tracksVisibility { offsetsRow }
             }
             Divider()
             footer
@@ -89,6 +91,15 @@ struct PanelView: View {
         notice("Allow Wiimote2Mac to send key presses", button: "Open settings") {
             model.requestAccessibility()
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+        }
+    }
+
+    /// Comes before the offsets row: calibrating on a slow link would only save the lateness.
+    private var slowLinkRow: some View {
+        notice("The guitar is lagging. Try 5\u{a0}GHz Wi-Fi.", button: "Wi-Fi settings") {
+            if let url = URL(string: "x-apple.systempreferences:com.apple.wifi-settings-extension") {
                 NSWorkspace.shared.open(url)
             }
         }

@@ -54,6 +54,15 @@ So Wiimote2Mac scans only while the person is pairing, treats a scan as running 
 device or after 1.5 seconds, always sends an explicit stop, and watches the report rate afterwards: if
 it sits under 50 a second, it starts a throwaway scan and stops it, which reliably ends the re-running.
 
+## 2.4 GHz Wi-Fi starves the guitar
+
+Wi-Fi at 2.4 GHz and Bluetooth take turns on the same radio band. On one Mac playing through AirPods, the
+Wiimote sent about 85 reports a second with Wi-Fi on 5 GHz and about 17 after the Mac moved to 2.4 GHz;
+`bluetoothd`'s own "coex" figure for the link went from about 30 to about 286. Moving the Mac
+back to 5 GHz brought it straight back to about 82.
+
+An app can't fix it, so the panel says so when the rate has been under 50 a second for a few seconds.
+
 ## Input never waits for the UI
 
 Reading reports and sending keys run on a dedicated high-priority queue. The UI is handed the latest

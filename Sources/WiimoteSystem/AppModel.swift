@@ -37,6 +37,8 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var pairing: Pairing.State = .idle
     @Published public private(set) var accessibilityGranted: Bool
     @Published public private(set) var reportsPerSecond = 0
+    /// The guitar has been reporting too rarely for several seconds, so strums and frets are late.
+    @Published public private(set) var linkIsSlow = false
 
     public let status = StatusModel()
 
@@ -68,6 +70,7 @@ public final class AppModel: ObservableObject {
     private var pairingFlow: PairingControlling?
     private var secondsPairedWithoutAttach = 0
     private var slowSeconds = 0
+    private var healthySeconds = 0
     private var secondsSinceScrub = AppModel.scrubCooldown
     private var timer: Timer?
 
@@ -111,6 +114,7 @@ public final class AppModel: ObservableObject {
     public static let slowReportRate = 50
     static let slowSecondsBeforeScrub = 4
     static let scrubCooldown = 20
+    static let healthySecondsBeforeAllClear = 3
 
     public init(transport: WiimoteTransport,
                 output: KeyOutput,
@@ -190,6 +194,7 @@ public final class AppModel: ObservableObject {
         } else {
             slowSeconds = 0
         }
+        updateLinkIsSlow()
 
         // Pairing said it worked, but macOS never attached the Wiimote.
         if pairing == .done, connection == .noWiimote {
@@ -200,6 +205,16 @@ public final class AppModel: ObservableObject {
             }
         } else {
             secondsPairedWithoutAttach = 0
+        }
+    }
+
+    /// Slow to raise and slow to clear, so a link that comes and goes doesn't make the warning flicker.
+    private func updateLinkIsSlow() {
+        healthySeconds = reportsPerSecond >= Self.slowReportRate ? healthySeconds + 1 : 0
+        if connection != .guitar || healthySeconds >= Self.healthySecondsBeforeAllClear {
+            setPublished(\.linkIsSlow, false)
+        } else if slowSeconds >= Self.slowSecondsBeforeScrub {
+            setPublished(\.linkIsSlow, true)
         }
     }
 

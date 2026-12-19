@@ -28,10 +28,16 @@ enum PreviewRenderer {
         func guitarReport(b4: UInt8, b5: UInt8, whammy: UInt8) -> [UInt8] {
             [0x35, 0, 0, 140, 115, 128, 0xe0, 0xe0, 0xff, whammy, b4, b5] + [UInt8](repeating: 0, count: 10)
         }
-        func panel(_ name: String, accessibility: Bool = true, _ drive: (PreviewTransport) -> Void) {
+        func panel(_ name: String, accessibility: Bool = true, slowLink: Bool = false, _ drive: (PreviewTransport) -> Void) {
             let transport = PreviewTransport()
             let model = AppModel(transport: transport, output: PreviewOutput(), accessibilityCheck: { accessibility })
             drive(transport)
+            if slowLink {
+                for _ in 0..<5 {
+                    transport.onReport?(guitarReport(b4: 0xff, b5: 0xff, whammy: 0xef))
+                    model.tick()
+                }
+            }
             for (scheme, suffix, background) in schemes {
                 write("panel-\(name)-\(suffix)",
                       PanelView(model: model, tracksVisibility: false)
@@ -54,6 +60,10 @@ enum PreviewRenderer {
         panel("needs-accessibility", accessibility: false) { t in
             t.onAttach?(); t.onReport?(status); t.onReport?(ack); t.onReport?(ack); t.onReport?(guitarID)
             t.onReport?(guitarReport(b4: 0xff, b5: 0xff, whammy: 0xef))
+        }
+
+        panel("slow-link", slowLink: true) { t in
+            t.onAttach?(); t.onReport?(status); t.onReport?(ack); t.onReport?(ack); t.onReport?(guitarID)
         }
 
         // Calibration screens, with a guitar connected so the Start buttons are live.

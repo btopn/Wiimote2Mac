@@ -131,6 +131,10 @@ Press the red sync button again, right before you click Pair. The Wiimote only l
 Check that Wiimote2Mac is switched on under System Settings → Privacy & Security → Accessibility, and
 that the Wiimote2Mac window is closed while you play.
 
+**The menu says the guitar is lagging.**
+Bluetooth shares its radio band with 2.4 GHz Wi-Fi, and the guitar can lose out. Join your router's 5 GHz
+network, or turn Wi-Fi off while you play. Don't calibrate until the warning goes away.
+
 **The music doesn't line up with the notes, or notes feel late.**
 Turn VSync off in Clone Hero, then run **Calibrate** (see [Get the timing right](#get-the-timing-right)).
 If it's still off, that's the Bluetooth limit described above.
