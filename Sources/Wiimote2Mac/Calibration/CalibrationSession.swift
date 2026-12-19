@@ -57,6 +57,8 @@ final class CalibrationSession: ObservableObject {
 
     private let model: AppModel
     private var strums: [Double] = []
+    /// The Wiimote's report rate, second by second, while playing.
+    private var reportRates: [Int] = []
     private var player: ClickPlayer?
     private var finish: DispatchWorkItem?
     private var subscriptions: Set<AnyCancellable> = []
@@ -66,6 +68,10 @@ final class CalibrationSession: ObservableObject {
         output = OffsetKeeper.shared.output
         current = CloneHeroConfig.currentOffsets()
         OffsetKeeper.shared.$cloneHeroRunning.sink { [weak self] in self?.cloneHeroRunning = $0 }.store(in: &subscriptions)
+        model.$reportsPerSecond.sink { [weak self] in
+            guard let self, self.phase == .playing else { return }
+            self.reportRates.append($0)
+        }.store(in: &subscriptions)
         OffsetKeeper.shared.$output.dropFirst().sink { [weak self] in self?.outputChanged(to: $0) }.store(in: &subscriptions)
     }
 
@@ -151,6 +157,7 @@ final class CalibrationSession: ObservableObject {
         let total = Self.countIn + Self.measuredBeats
         guard begin(.playing, pattern: ClickPattern(interval: Self.interval, countIn: Self.countIn, beats: total)) else { return }
         strums = []
+        reportRates = [model.reportsPerSecond]
         strumCount = 0
         let end = start.host + Double(total) * Self.interval
         let work = DispatchWorkItem { [weak self] in self?.endPlaying() }
@@ -166,6 +173,12 @@ final class CalibrationSession: ObservableObject {
 
     private func endPlaying() {
         stopRun()
+        // Checked first: a slow link also makes strums go missing, and this says why.
+        guard Calibration.linkWasHealthy(reportsPerSecond: reportRates, minimum: AppModel.slowReportRate) else {
+            problem = "The guitar's Bluetooth connection is running slow, so strums are arriving late and can't be timed. Disconnect the Wiimote, connect it again, then retry."
+            phase = .readyToPlay
+            return
+        }
         let beats = (Self.countIn..<(Self.countIn + Self.measuredBeats)).map { start.host + Double($0) * Self.interval }
         guard let result = Calibration.measure(beats: beats, strums: strums) else {
             problem = strums.isEmpty

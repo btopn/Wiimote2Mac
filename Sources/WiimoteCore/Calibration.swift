@@ -75,6 +75,14 @@ public enum Calibration {
                                       hits: kept.count, beats: beats.count)
     }
 
+    /// Whether the Wiimote was reporting often enough, for most of a run, for strum times to mean
+    /// anything. On a slow link strums are read late, and that lateness would be saved as the
+    /// video offset and throw the game out once the link recovers.
+    public static func linkWasHealthy(reportsPerSecond: [Int], minimum: Int) -> Bool {
+        guard !reportsPerSecond.isEmpty else { return false }
+        return median(reportsPerSecond.map(Double.init)) >= Double(minimum)
+    }
+
     private static func median(_ values: [Double]) -> Double {
         let s = values.sorted()
         return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2

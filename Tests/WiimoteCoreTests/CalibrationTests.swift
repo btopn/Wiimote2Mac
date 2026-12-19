@@ -121,4 +121,19 @@ final class CalibrationTests: XCTestCase {
         XCTAssertEqual(CloneHeroINI.offsets(in: out)?.audio, 12)
         XCTAssertEqual(CloneHeroINI.offsets(in: out)?.video, 3)
     }
+
+    /// Report rates from a real run whose result put the hit window about 125 ms out: the link was
+    /// delivering 11 reports a second, so every strum was read late.
+    func testSlowLinkIsNotTrusted() {
+        XCTAssertFalse(Calibration.linkWasHealthy(reportsPerSecond: [11, 10, 12, 11, 9, 11], minimum: 50))
+        XCTAssertFalse(Calibration.linkWasHealthy(reportsPerSecond: [90, 11, 12, 11, 10], minimum: 50))
+    }
+
+    func testHealthyLinkWithAMomentaryDipIsTrusted() {
+        XCTAssertTrue(Calibration.linkWasHealthy(reportsPerSecond: [88, 91, 30, 85, 90], minimum: 50))
+    }
+
+    func testNoReportsIsNotHealthy() {
+        XCTAssertFalse(Calibration.linkWasHealthy(reportsPerSecond: [], minimum: 50))
+    }
 }

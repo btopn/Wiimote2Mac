@@ -98,6 +98,10 @@ straight into the audio offset. Now the audio offset starts from the delay Core 
 plus stream latency, about 16 ms on MacBook Pro speakers; Clone Hero's own audio library reports 17) and
 is adjusted by ear. Strums only set the video offset, and are made to notes and clicks together.
 
+A run is thrown away if the Wiimote was sending under 50 reports a second for most of it. One real
+calibration done at about 11 a second saved a video offset roughly 125 ms away from the same player's
+usual one, and once the link recovered the strum bar seemed broken.
+
 Offsets are stored per output device. Clone Hero reads `settings.ini` when it opens and writes it when
 it quits, so they can only be swapped while it's closed.
 

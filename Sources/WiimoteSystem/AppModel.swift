@@ -108,7 +108,7 @@ public final class AppModel: ObservableObject {
 
     static let pairedButNotAttachedLimit = 15
     /// A healthy Wiimote sends about 90 reports a second; with a Bluetooth scan running it sends about 27.
-    static let slowReportRate = 50
+    public static let slowReportRate = 50
     static let slowSecondsBeforeScrub = 4
     static let scrubCooldown = 20
 
